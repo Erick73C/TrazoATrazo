@@ -84,5 +84,20 @@ enum class AppTheme(
         displayName = "Naranja Suave",
         emoji       = "🍊",
         description = "Naranja y Rosa ·\nAtardecer tropical"
+    ),
+    NEON_GALAXY(
+        displayName = "Galaxia Neón",
+        emoji       = "🌌",
+        description = "Índigo y Rosa ·\nVibrante y espacial"
+    ),
+    SPACE_MINT(
+        displayName = "Menta Espacial",
+        emoji       = "👽",
+        description = "Menta y Turquesa ·\nFresco y futurista"
+    ),
+    VOLCANO(
+        displayName = "Volcán",
+        emoji       = "🌋",
+        description = "Lava y Carbón ·\nIntenso y profundo"
     )
 }

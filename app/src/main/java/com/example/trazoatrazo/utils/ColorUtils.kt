@@ -32,29 +32,17 @@ fun Color.adaptiveColorFor(bg: Color): Color {
     val bgLum = bg.luminance()
     val isDarkBg = bgLum <= 0.45f
     
-    // Si el fondo es oscuro, queremos que el color sea brillante (alta luminancia)
-    if (isDarkBg) {
-        return if (this.luminance() < 0.5f) {
-            // Aclarar color: subir componentes proporcionalmente
-            val factor = 1.5f
-            Color(
-                red = min(1f, red * factor),
-                green = min(1f, green * factor),
-                blue = min(1f, blue * factor),
-                alpha = alpha
-            )
+    return if (isDarkBg) {
+        // En fondo oscuro, si el color no es lo suficientemente brillante (luminancia > 0.7)
+        // forzamos a que sea un color muy claro o blanco para garantizar visibilidad.
+        if (this.luminance() < 0.7f) {
+            Color.White
         } else this
     } else {
-        // Si el fondo es claro, queremos que el color sea oscuro
-        return if (this.luminance() > 0.5f) {
-            // Oscurecer color
-            val factor = 0.6f
-            Color(
-                red = red * factor,
-                green = green * factor,
-                blue = blue * factor,
-                alpha = alpha
-            )
+        // En fondo claro, si el color no es lo suficientemente oscuro (luminancia < 0.3)
+        // forzamos a que sea un color muy oscuro.
+        if (this.luminance() > 0.3f) {
+            Color(0xFF1A1A1A)
         } else this
     }
 }

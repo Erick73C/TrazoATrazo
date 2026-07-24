@@ -121,6 +121,19 @@ fun defaultGlowsFor(theme: AppTheme): List<GlowData> = when (theme) {
         GlowData(0.50f, 0.05f, 0.65f, 0.0f, 0.4f),
         GlowData(0.20f, 0.90f, 0.42f, 1.2f, 0.6f)
     )
+    AppTheme.NEON_GALAXY -> listOf(
+        GlowData(0.50f, 0.50f, 0.70f, 0.0f, 0.5f),
+        GlowData(0.10f, 0.10f, 0.45f, 1.0f, 0.4f),
+        GlowData(0.90f, 0.90f, 0.45f, 2.0f, 0.6f)
+    )
+    AppTheme.SPACE_MINT -> listOf(
+        GlowData(0.20f, 0.20f, 0.60f, 0.0f, 0.4f),
+        GlowData(0.80f, 0.80f, 0.55f, 1.2f, 0.5f)
+    )
+    AppTheme.VOLCANO -> listOf(
+        GlowData(0.50f, 0.85f, 0.65f, 0.0f, 0.6f),
+        GlowData(0.15f, 0.15f, 0.40f, 1.5f, 0.3f)
+    )
 }
 
 // ── Color del glow adaptivo al fondo ─────────────────────────────────────────
@@ -157,6 +170,9 @@ fun glowColor(
         AppTheme.OCEAN_TIDE    -> Color(0xFF00BCD4).copy(alpha = alpha)
         AppTheme.RUBY_RED      -> Color(0xFFDC2626).copy(alpha = alpha)
         AppTheme.SUNSET_PARTY  -> Color(0xFFF43F5E).copy(alpha = alpha)
+        AppTheme.NEON_GALAXY   -> Color(0xFFC026D3).copy(alpha = alpha)
+        AppTheme.SPACE_MINT    -> Color(0xFF0D9488).copy(alpha = alpha)
+        AppTheme.VOLCANO       -> Color(0xFFEA580C).copy(alpha = alpha)
     }
 }
 
@@ -190,6 +206,9 @@ fun particleColor(
         AppTheme.OCEAN_TIDE    -> Color(0xFF006064)
         AppTheme.RUBY_RED      -> Color(0xFF7F0000)
         AppTheme.SUNSET_PARTY  -> Color(0xFFE91E63)
+        AppTheme.NEON_GALAXY   -> Color(0xFF22D3EE)
+        AppTheme.SPACE_MINT    -> Color(0xFF99F6E4)
+        AppTheme.VOLCANO       -> Color(0xFFFB923C)
     }
 
     // Si el fondo es claro y el color base también es claro, lo oscurecemos
@@ -224,6 +243,9 @@ fun starColor(
             AppTheme.OCEAN_TIDE    -> Color(0xFF006064)
             AppTheme.RUBY_RED      -> Color(0xFF7F1D1D)
             AppTheme.SUNSET_PARTY  -> Color(0xFF881337)
+            AppTheme.NEON_GALAXY   -> Color(0xFF1E1B4B)
+            AppTheme.SPACE_MINT    -> Color(0xFF134E4A)
+            AppTheme.VOLCANO       -> Color(0xFF450A0A)
             else                   -> Color(0xFF1A1A2E)
         }
     } else {
@@ -244,6 +266,9 @@ fun starColor(
             AppTheme.OCEAN_TIDE    -> Color(0xFF80DEEA)
             AppTheme.RUBY_RED      -> Color(0xFFFCA5A5)
             AppTheme.SUNSET_PARTY  -> Color(0xFFFDA4AF)
+            AppTheme.NEON_GALAXY   -> Color(0xFF22D3EE)
+            AppTheme.SPACE_MINT    -> Color(0xFF99F6E4)
+            AppTheme.VOLCANO       -> Color(0xFFFB923C)
         }
     }
 }
@@ -266,4 +291,7 @@ fun petalBaseColor(theme: AppTheme): Color = when (theme) {
     AppTheme.OCEAN_TIDE    -> Color(0xFF00BCD4)
     AppTheme.RUBY_RED      -> Color(0xFFDC2626)
     AppTheme.SUNSET_PARTY  -> Color(0xFFF43F5E)
+    AppTheme.NEON_GALAXY   -> Color(0xFFF02AD3)
+    AppTheme.SPACE_MINT    -> Color(0xFF2DD4BF)
+    AppTheme.VOLCANO       -> Color(0xFFFB923C)
 }

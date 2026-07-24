@@ -53,6 +53,9 @@ fun themeColorSchemeFor(theme: AppTheme): ThemeColorScheme = when (theme) {
     AppTheme.OCEAN_TIDE    -> oceanTideScheme
     AppTheme.RUBY_RED      -> rubyRedScheme
     AppTheme.SUNSET_PARTY  -> sunsetPartyScheme
+    AppTheme.NEON_GALAXY   -> neonGalaxyScheme
+    AppTheme.SPACE_MINT    -> spaceMintScheme
+    AppTheme.VOLCANO       -> volcanoScheme
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -471,4 +474,82 @@ val sunsetPartyScheme = ThemeColorScheme(
     springAccent   = Color(0xFF16A34A),
     winterBg       = Color(0xFFF0F9FF),
     winterAccent   = Color(0xFF0284C7)
+)
+
+// ── 17. GALAXIA NEÓN ──────────────────────────────────────────────────────────
+val neonGalaxyScheme = ThemeColorScheme(
+    appTheme = AppTheme.NEON_GALAXY,
+    vacio        = Color(0xFF0F0B29),
+    sombra       = Color(0xFF1B1440),
+    dominio      = Color(0xFF261D59),
+    maldicion    = Color(0xFFC026D3),
+    tecnica      = Color(0xFFF02AD3),
+    kiEspiritual = Color(0xFF22D3EE),
+    expansion    = Color(0xFF1E1B4B),
+    eco          = Color(0xFF818CF8),
+    sukuna       = Color(0xFFF43F5E),
+    reversa      = Color(0xFFFDF4FF),
+    reversaSuave = Color(0xFFE879F9),
+    flowersBg      = Color(0xFF1E1B4B),
+    flowersAccent  = Color(0xFFD946EF),
+    cartoonsBg     = Color(0xFF0F172A),
+    cartoonsAccent = Color(0xFF38BDF8),
+    animalsBg      = Color(0xFF1E1B4B),
+    animalsAccent  = Color(0xFF818CF8),
+    springBg       = Color(0xFF064E3B),
+    springAccent   = Color(0xFF10B981),
+    winterBg       = Color(0xFF0F172A),
+    winterAccent   = Color(0xFF0EA5E9)
+)
+
+// ── 18. MENTA ESPACIAL ────────────────────────────────────────────────────────
+val spaceMintScheme = ThemeColorScheme(
+    appTheme = AppTheme.SPACE_MINT,
+    vacio        = Color(0xFF061512),
+    sombra       = Color(0xFF0D2824),
+    dominio      = Color(0xFF153F39),
+    maldicion    = Color(0xFF0D9488),
+    tecnica      = Color(0xFF2DD4BF),
+    kiEspiritual = Color(0xFF99F6E4),
+    expansion    = Color(0xFF134E4A),
+    eco          = Color(0xFF5EEAD4),
+    sukuna       = Color(0xFFF43F5E),
+    reversa      = Color(0xFFF0FDFA),
+    reversaSuave = Color(0xFF2DD4BF),
+    flowersBg      = Color(0xFF0F1A12),
+    flowersAccent  = Color(0xFF10B981),
+    cartoonsBg     = Color(0xFF061512),
+    cartoonsAccent = Color(0xFF2DD4BF),
+    animalsBg      = Color(0xFF061512),
+    animalsAccent  = Color(0xFF2DD4BF),
+    springBg       = Color(0xFF061512),
+    springAccent   = Color(0xFF10B981),
+    winterBg       = Color(0xFF0F172A),
+    winterAccent   = Color(0xFF0EA5E9)
+)
+
+// ── 19. VOLCÁN ────────────────────────────────────────────────────────────────
+val volcanoScheme = ThemeColorScheme(
+    appTheme = AppTheme.VOLCANO,
+    vacio        = Color(0xFF0F0909),
+    sombra       = Color(0xFF1C1010),
+    dominio      = Color(0xFF2A1515),
+    maldicion    = Color(0xFF7C2D12),
+    tecnica      = Color(0xFFEA580C),
+    kiEspiritual = Color(0xFFFB923C),
+    expansion    = Color(0xFF450A0A),
+    eco          = Color(0xFF94A3B8),
+    sukuna       = Color(0xFFB91C1C),
+    reversa      = Color(0xFFFEF2F2),
+    reversaSuave = Color(0xFFFCA5A5),
+    flowersBg      = Color(0xFF1A0A0A),
+    flowersAccent  = Color(0xFFEA580C),
+    cartoonsBg     = Color(0xFF0F0909),
+    cartoonsAccent = Color(0xFFFB923C),
+    animalsBg      = Color(0xFF0F0909),
+    animalsAccent  = Color(0xFFEA580C),
+    springBg       = Color(0xFF1A2E05),
+    springAccent   = Color(0xFF65A30D),
+    winterBg       = Color(0xFF0F172A),
+    winterAccent   = Color(0xFF0EA5E9)
 )

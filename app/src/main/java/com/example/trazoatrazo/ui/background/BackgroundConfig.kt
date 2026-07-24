@@ -167,4 +167,31 @@ fun defaultBackgroundConfigFor(theme: AppTheme): BackgroundConfig = when (theme)
         grain        = EffectConfig(enabled = false, intensity = 0.0f),
         glow         = EffectConfig(enabled = true,  intensity = 0.60f)
     )
+
+    AppTheme.NEON_GALAXY -> BackgroundConfig(
+        particles    = EffectConfig(enabled = true,  intensity = 0.50f),
+        activeTypes  = listOf(SpecialParticleType.SPARKLE, SpecialParticleType.STAR_OUTLINE),
+        stars        = EffectConfig(enabled = true,  intensity = 0.70f),
+        grain        = EffectConfig(enabled = true,  intensity = 0.20f),
+        glow         = EffectConfig(enabled = true,  intensity = 0.65f),
+        vignette     = EffectConfig(enabled = true,  intensity = 0.45f)
+    )
+
+    AppTheme.SPACE_MINT -> BackgroundConfig(
+        particles    = EffectConfig(enabled = true,  intensity = 0.40f),
+        activeTypes  = listOf(SpecialParticleType.BUBBLE, SpecialParticleType.WAVE),
+        stars        = EffectConfig(enabled = true,  intensity = 0.35f),
+        grain        = EffectConfig(enabled = false, intensity = 0.0f),
+        glow         = EffectConfig(enabled = true,  intensity = 0.50f),
+        chromatic    = EffectConfig(enabled = true,  intensity = 0.20f)
+    )
+
+    AppTheme.VOLCANO -> BackgroundConfig(
+        particles    = EffectConfig(enabled = true,  intensity = 0.60f),
+        activeTypes  = listOf(SpecialParticleType.EMBER, SpecialParticleType.SQUARE_DOT),
+        stars        = EffectConfig(enabled = false, intensity = 0.0f),
+        grain        = EffectConfig(enabled = true,  intensity = 0.45f),
+        glow         = EffectConfig(enabled = true,  intensity = 0.55f),
+        vignette     = EffectConfig(enabled = true,  intensity = 0.60f)
+    )
 }
