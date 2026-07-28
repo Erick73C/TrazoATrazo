@@ -71,7 +71,9 @@ val specialEventsList: List<SpecialEvent> = listOf(
             "🫂 Te mando un abrazo muy grande, que te la pases muy bonito",
             "🎉 Un año más de vida, un año más de cosas bonitas",
             "🎈 Que se cumplan todos tus deseos hoy"
-        )
+        ),
+        temporaryDrawingId         = Routes.Drawings.BIRTHDAY_CAKE,
+        temporaryDrawingCategoryId = Routes.Category.SPECIAL
     ),
 
     // ── Halloween 🎃 (29 oct → 1 nov) ────────────────────────────────────────

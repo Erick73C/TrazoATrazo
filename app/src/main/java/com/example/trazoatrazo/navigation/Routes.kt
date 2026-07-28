@@ -76,5 +76,6 @@ object Routes {
         const val PIXEL_EDITOR = "pixel_editor"
 
         const val carta = "Carta"
+        const val BIRTHDAY_CAKE = "birthday_cake"
     }
 }

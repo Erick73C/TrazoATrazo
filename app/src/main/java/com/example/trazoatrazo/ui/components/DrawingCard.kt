@@ -110,6 +110,8 @@ fun DrawingCard(
     accentColor:           Color   = AppColors.Tecnica,
     categoryLabel:         String  = "",
     isNew:                 Boolean = false,
+    isCapsule:             Boolean = false,
+    isRace:                Boolean = false,
     isCapsuleLocked:       Boolean = false,
     capsuleDaysRemaining:  Long    = 0L,
     isRaceLocked:          Boolean = false,
@@ -326,7 +328,7 @@ fun DrawingCard(
                     )
                 }
 
-                if ((categoryLabel.isNotEmpty() || isNew) && !isLocked) {
+                if ((categoryLabel.isNotEmpty() || isNew || isCapsule || isRace) && !isLocked) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier              = Modifier.padding(top = 3.dp)
@@ -336,6 +338,12 @@ fun DrawingCard(
                         }
                         if (isNew) {
                             DrawingBadge(label = "Nuevo", accentColor = Color(0xFFDC2626))
+                        }
+                        if (isRace) {
+                            DrawingBadge(label = "Racha", accentColor = Color(0xFFF59E0B))
+                        }
+                        if (isCapsule) {
+                            DrawingBadge(label = "Cápsula", accentColor = Color(0xFF8B5CF6))
                         }
                     }
                 }

@@ -17,7 +17,8 @@ data class DrawingItem(
     val bgColor:     Color = AppColors.Sombra,
     val accentColor: Color = AppColors.FlowersAccent,
     val capsuleId:   String? = null,
-    val unlockRequirement: UnlockRequirement? = null
+    val unlockRequirement: UnlockRequirement? = null,
+    val isNew:       Boolean = false
 )
 
 // Catálogo completo
@@ -139,7 +140,8 @@ val drawingCatalog: Map<String, List<DrawingItem>> by lazy {
                 title = "Perrito",
                 description = "Tu mejor amigo",
                 bgColor = Color(0xFFEFEBE9),
-                accentColor = Color(0xFF795548)
+                accentColor = Color(0xFF795548),
+                isNew = true
             ),
             DrawingItem(
                 id = Routes.Drawings.CAMALEON,
@@ -147,7 +149,8 @@ val drawingCatalog: Map<String, List<DrawingItem>> by lazy {
                 title = "Camaleón",
                 description = "Cambia de colores",
                 bgColor = Color(0xFFF1F8E9),
-                accentColor = Color(0xFF689F38)
+                accentColor = Color(0xFF689F38),
+                isNew = true
             ),
             DrawingItem(
                 id = Routes.Drawings.AXOLOTE,
@@ -231,6 +234,15 @@ val drawingCatalog: Map<String, List<DrawingItem>> by lazy {
                 description = "Un mensaje especial",
                 bgColor = Color(0xFF1E1B2E),
                 accentColor = Color(0xFF9333EA)
+            ),
+            DrawingItem(
+                id = Routes.Drawings.BIRTHDAY_CAKE,
+                emoji = "🎂",
+                title = "Pastel de Cumpleaños",
+                description = "¡Pide un deseo!",
+                bgColor = Color(0xFFFFF8E1),
+                accentColor = Color(0xFFF06292),
+                capsuleId = "capsula_cumpleanos"
             ),
         ),
 

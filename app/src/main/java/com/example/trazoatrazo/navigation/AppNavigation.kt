@@ -41,6 +41,7 @@ import com.example.trazoatrazo.drawings.shapes.HarleyScreen
 import com.example.trazoatrazo.drawings.shapes.TrofeoScreen
 import com.example.trazoatrazo.drawings.shapes.HeartScreen
 import com.example.trazoatrazo.drawings.special.EnvelopeScreen
+import com.example.trazoatrazo.drawings.special.BirthdayCakeScreen
 import com.example.trazoatrazo.drawings.special.LetterContentScreen
 import com.example.trazoatrazo.drawings.special.PixelEditorScreen
 import com.example.trazoatrazo.drawings.winter.ChristmasTreeScreen
@@ -177,6 +178,7 @@ fun AppNavigation(
                                 onBack    = { navController.popBackStack() },
                                 onReplay  = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
                             )
+                            Routes.Drawings.BIRTHDAY_CAKE -> BirthdayCakeScreen(onBack = { navController.popBackStack() })
                         }
 
                         Routes.Category.SPRING -> when (drawingId) {

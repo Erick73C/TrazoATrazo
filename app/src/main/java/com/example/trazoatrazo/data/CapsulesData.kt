@@ -105,7 +105,7 @@ val capsulesList: List<TimeCapsule> = listOf(
         emoji         = "🎂",
         unlockDate    = LocalDate.of(2026, 11, 23),
         categoryId    = Routes.Category.SPECIAL,
-        drawingId     = "cumpleanos",                // PENDIENTE: crear pantalla
+        drawingId     = Routes.Drawings.BIRTHDAY_CAKE,
         lockedMessage = "Esta cápsula abre en tu día especial...",
         unlockedMessage = "🎂 ¡Feliz cumpleaños!"
     ),

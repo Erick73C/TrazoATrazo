@@ -384,7 +384,7 @@ private fun HomeHeader(
                     }
 
                     Text(
-                        text     = "V 4.0",
+                        text     = "V 4.3",
                         fontSize = 10.sp,
                         color    = AppColors.Eco.copy(alpha = 0.7f)
                     )
@@ -874,6 +874,9 @@ private fun DrawingsPage(
                     categoryId           = categoryId,
                     accentColor          = drawing.accentColor,
                     categoryLabel        = categoryLabelFor(categoryId),
+                    isNew                = drawing.isNew,
+                    isCapsule            = drawing.capsuleId != null,
+                    isRace               = requirement != null,
                     isCapsuleLocked      = isCapsuleLockedNow,
                     capsuleDaysRemaining = capsuleDaysRemaining,
                     isRaceLocked         = isRaceLockedNow,
