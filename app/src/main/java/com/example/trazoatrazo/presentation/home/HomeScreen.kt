@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trazoatrazo.R
+import com.example.trazoatrazo.audio.clickWithSound
+import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.data.DrawingItem
 import com.example.trazoatrazo.data.drawingCatalog
 import com.example.trazoatrazo.domain.model.TimeCapsule
@@ -94,6 +96,12 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val transparency = LocalUiTransparency.current
+
+    val drawingWithSound: (String, String) -> Unit = { cat, id ->
+        onDrawingClick(cat, id)
+    }
+    val settingsWithSound = { onSettingsClick() }
+    val myCreationsWithSound = { onMyCreationsClick() }
 
     // Evento activo hoy — se calcula una sola vez por composición del Home
     val activeEvent = remember { EventDetector.activeEventToday() }
@@ -207,8 +215,8 @@ fun HomeScreen(
                 animValueProvider = headerAnimProvider,
                 activeEvent       = activeEvent,
                 streakCount       = daysOpenedCount,
-                onSettingsClick   = onSettingsClick,
-                onMyCreationsClick = onMyCreationsClick,
+                onSettingsClick   = settingsWithSound,
+                onMyCreationsClick = myCreationsWithSound,
                 onEventClick       = { showEventInfo = true },
                 transparency      = transparency
             )
@@ -238,7 +246,7 @@ fun HomeScreen(
                 messageColor      = currentMessageColor,
                 animValueProvider = welcomeAnimProvider,
                 onMessageTap      = { viewModel.onMessageTap(AppColors.Sombra, activeEvent) },
-                onEnvelopeTap     = onLetterClick,
+                onEnvelopeTap     = { onLetterClick() },
                 transparency      = transparency
             )
 
@@ -269,7 +277,7 @@ fun HomeScreen(
                             categoryId     = tab.categoryId,
                             activeEvent    = activeEvent,
                             daysOpenedCount = daysOpenedCount,
-                            onDrawingClick = onDrawingClick
+                            onDrawingClick = drawingWithSound
                         )
                 }
             }
@@ -439,9 +447,7 @@ private fun HeaderActionButton(
                     )
                 }
             }
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication        = null,
+            .clickWithSound(
                 onClick           = onClick
             ),
         contentAlignment = Alignment.Center,
@@ -739,10 +745,9 @@ private fun CategoryTabRow(
                             )
                         }
                     }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication        = null
-                    ) { onTabClick(index) }
+                    .clickWithSound(
+                        onClick = { onTabClick(index) }
+                    )
                     .padding(horizontal = 9.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)

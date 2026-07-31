@@ -1,12 +1,17 @@
 package com.example.trazoatrazo.presentation.settings
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.BackgroundPreferences
 import com.example.trazoatrazo.data.FontPreferences
+import com.example.trazoatrazo.data.SoundPreferences
 import com.example.trazoatrazo.data.SystemPreferences
 import com.example.trazoatrazo.data.ThemePreferences
+import com.example.trazoatrazo.audio.SoundType
 import com.example.trazoatrazo.ui.background.BackgroundConfig
 import com.example.trazoatrazo.ui.background.SpecialParticleType
 import com.example.trazoatrazo.ui.theme.AppColors
@@ -24,6 +29,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val backgroundPrefs = BackgroundPreferences(application)
     private val fontPrefs = FontPreferences(application)
     private val systemPrefs = SystemPreferences(application)
+    private val soundPrefs = SoundPreferences(application)
 
     // ── Tema ──────────────────────────────────────────────────────────────────
     private val _themeReady = MutableStateFlow(false)
@@ -86,19 +92,41 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             initialValue = 0f
         )
 
+    // ── Sonido ────────────────────────────────────────────────────────────────
+    val soundsEnabled: StateFlow<Boolean> = soundPrefs.getSoundsEnabledFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = true
+        )
+
+    val soundVolume: StateFlow<Int> = soundPrefs.getVolumeFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = 100
+        )
+
+    val selectedSoundType: StateFlow<SoundType> = soundPrefs.getSelectedSoundTypeFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = SoundType.SYSTEM
+        )
+
     private var persistJob: Job? = null
-    
+
     private fun updateConfig(update: (BackgroundConfig) -> BackgroundConfig) {
         val current = _backgroundConfig.value
         val updated = update(current)
-        
+
         if (current == updated) return
 
         _backgroundConfig.value = updated
 
         persistJob?.cancel()
         persistJob = viewModelScope.launch {
-            delay(300) 
+            delay(300)
             backgroundPrefs.saveConfig(updated)
         }
     }
@@ -112,12 +140,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     // ── Partículas ────────────────────────────────────────────────────────────
-    fun setParticlesEnabled(enabled: Boolean) = updateConfig { 
-        it.copy(particles = it.particles.copy(enabled = enabled)) 
+    fun setParticlesEnabled(enabled: Boolean) = updateConfig {
+        it.copy(particles = it.particles.copy(enabled = enabled))
     }
 
-    fun setParticlesIntensity(intensity: Float) = updateConfig { 
-        it.copy(particles = it.particles.copy(intensity = intensity.coerceIn(0f, 1f))) 
+    fun setParticlesIntensity(intensity: Float) = updateConfig {
+        it.copy(particles = it.particles.copy(intensity = intensity.coerceIn(0f, 1f)))
     }
 
     fun toggleParticleType(type: SpecialParticleType) = updateConfig { current ->
@@ -182,5 +210,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setUiTransparency(alpha: Float) {
         viewModelScope.launch { systemPrefs.saveUiTransparency(alpha) }
+    }
+
+    // ── Sonido ────────────────────────────────────────────────────────────────
+    fun setSoundsEnabled(enabled: Boolean) {
+        viewModelScope.launch { soundPrefs.saveSoundsEnabled(enabled) }
+    }
+
+    fun setSoundVolume(volume: Int) {
+        viewModelScope.launch { soundPrefs.saveVolume(volume) }
+    }
+
+    fun selectSoundType(soundType: SoundType) {
+        if (selectedSoundType.value == soundType) return
+        viewModelScope.launch { soundPrefs.saveSoundType(soundType) }
     }
 }

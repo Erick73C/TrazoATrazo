@@ -39,6 +39,7 @@ import com.example.trazoatrazo.navigation.Routes
 import com.example.trazoatrazo.ui.theme.AppColors
 import com.example.trazoatrazo.ui.theme.LocalUiTransparency
 import com.example.trazoatrazo.utils.subtitleColorFor
+import com.example.trazoatrazo.audio.clickWithSound
 import com.example.trazoatrazo.utils.textColorFor
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -241,13 +242,12 @@ fun DrawingCard(
                     }
                 }
             }
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication        = null
-            ) {
-                pressed = true
-                if (isLocked) onLockedClick() else onClick()
-            }
+            .clickWithSound(
+                onClick = {
+                    pressed = true
+                    if (isLocked) onLockedClick() else onClick()
+                }
+            )
             .padding(horizontal = 14.dp, vertical = 13.dp)
     ) {
         Row(

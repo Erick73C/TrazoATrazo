@@ -88,8 +88,8 @@ val specialEventsList: List<SpecialEvent> = listOf(
         bannerMessage = "¡Feliz Halloween! 🎃",
         extraWelcomeMessages = listOf(
             "🎃 Que tengas un Halloween muy divertido",
-            "👻 Boo! Espero que no te haya asustado jaja",
-            "🕸️ Feliz noche de brujas"
+            "👻 Booooo! Espero que no te haya asustado jaja",
+            "🕸️ Feliz Halloween, que te pases genial"
         )
     ),
 

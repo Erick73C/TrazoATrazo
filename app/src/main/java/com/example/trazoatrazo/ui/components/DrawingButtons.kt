@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.trazoatrazo.audio.clickWithSound
+import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.ui.theme.AppColors
 import com.example.trazoatrazo.ui.theme.LocalAppFont
 import com.example.trazoatrazo.ui.theme.LocalUiTransparency
@@ -117,7 +119,7 @@ fun DrawingButtons(
                 ) {
                     // Botón Menú
                     Button(
-                        onClick = onBack,
+                        onClick = soundClick { onBack() },
                         shape   = RoundedCornerShape(14.dp),
                         colors  = ButtonDefaults.buttonColors(
                             containerColor = mainTextColor.copy(alpha = (0.12f * (1f - transparency)).coerceIn(0f, 1f)),
@@ -141,7 +143,7 @@ fun DrawingButtons(
 
                     // Botón Repetir
                     Button(
-                        onClick = onRepeat,
+                        onClick = soundClick { onRepeat() },
                         shape   = RoundedCornerShape(14.dp),
                         colors  = ButtonDefaults.buttonColors(
                             containerColor = accentColor.copy(alpha = (1f - transparency).coerceIn(0f, 1f)),
@@ -171,7 +173,7 @@ fun DrawingButtons(
                     // Botón Guardar (Si está disponible)
                     if (onSave != null) {
                         Button(
-                            onClick = { showSaveOptions = true },
+                            onClick = soundClick { showSaveOptions = true },
                             shape   = RoundedCornerShape(14.dp),
                             colors  = ButtonDefaults.buttonColors(
                                 containerColor = AppColors.Eco.copy(alpha = (0.2f * (1f - transparency)).coerceIn(0f, 1f)),
@@ -267,7 +269,7 @@ private fun OptionButton(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.05f))
-            .clickable(onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -292,7 +294,7 @@ fun BackMenuButton(
     val fontFamily = fontFamilyFor(currentFont)
 
     Button(
-        onClick  = onBack,
+        onClick  = soundClick { onBack() },
         modifier = Modifier.padding(12.dp),
         shape    = RoundedCornerShape(12.dp),
         colors   = ButtonDefaults.buttonColors(

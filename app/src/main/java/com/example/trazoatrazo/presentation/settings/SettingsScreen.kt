@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.trazoatrazo.audio.SoundType
+import com.example.trazoatrazo.audio.clickWithSound
+import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.ui.background.BackgroundConfig
 import com.example.trazoatrazo.ui.background.SpecialParticleType
 import com.example.trazoatrazo.ui.theme.*
@@ -40,6 +43,9 @@ fun SettingsScreen(
     val selectedMessageStyle by viewModel.selectedMessageStyle.collectAsStateWithLifecycle()
     val immersiveMode    by viewModel.immersiveMode.collectAsStateWithLifecycle()
     val uiTransparency by viewModel.uiTransparency.collectAsStateWithLifecycle()
+    val soundsEnabled by viewModel.soundsEnabled.collectAsStateWithLifecycle()
+    val soundVolume by viewModel.soundVolume.collectAsStateWithLifecycle()
+    val selectedSoundType by viewModel.selectedSoundType.collectAsStateWithLifecycle()
 
     val screenAnim = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -98,6 +104,20 @@ fun SettingsScreen(
                     MessageStyleRow(
                         selectedStyle = selectedMessageStyle,
                         onStyleSelect = viewModel::selectMessageStyle
+                    )
+                }
+
+                // ── SECCIÓN AUDIO ──
+                item {
+                    MinimalSectionHeader(title = "Audio", emoji = "🔊")
+                    Spacer(Modifier.height(16.dp))
+                    AudioSettingsSection(
+                        enabled = soundsEnabled,
+                        onToggle = viewModel::setSoundsEnabled,
+                        volume = soundVolume,
+                        onVolumeChange = viewModel::setSoundVolume,
+                        selectedType = selectedSoundType,
+                        onTypeSelect = viewModel::selectSoundType
                     )
                 }
 
@@ -210,7 +230,7 @@ private fun EffectCompactRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { expanded = !expanded }
+            .clickWithSound(onClick = { expanded = !expanded })
             .padding(horizontal = 16.dp)
     ) {
         Row(
@@ -334,7 +354,7 @@ private fun ThemeCard(modifier: Modifier, theme: AppTheme, isSelected: Boolean, 
                 if (isSelected) scheme.tecnica else Color.White.copy(alpha = 0.1f), 
                 RoundedCornerShape(24.dp)
             )
-            .clickable(onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(16.dp)
     ) {
         Column {
@@ -365,7 +385,7 @@ private fun FontCard(modifier: Modifier, font: AppFont, isSelected: Boolean, onC
             .clip(RoundedCornerShape(20.dp))
             .background(AppColors.Sombra)
             .border(2.dp, if (isSelected) AppColors.Tecnica else Color.Transparent, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(14.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -401,7 +421,7 @@ private fun MessageStyleCard(modifier: Modifier, style: MessageStyle, isSelected
             .clip(RoundedCornerShape(12.dp))
             .background(AppColors.Sombra)
             .border(2.dp, if (isSelected) AppColors.Tecnica else Color.Transparent, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -581,13 +601,104 @@ private fun ParticleCatalogItem(type: SpecialParticleType, isSelected: Boolean, 
             .clip(RoundedCornerShape(12.dp))
             .background(bgColor)
             .border(1.dp, borderColor, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(type.emoji, fontSize = 22.sp)
         Spacer(Modifier.height(4.dp))
         Text(type.displayName, fontSize = 8.sp, color = if (isSelected) AppColors.Reversa else AppColors.Eco, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun AudioSettingsSection(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    volume: Int,
+    onVolumeChange: (Int) -> Unit,
+    selectedType: SoundType,
+    onTypeSelect: (SoundType) -> Unit
+) {
+    val cardAlpha by animateFloatAsState(if (enabled) 1f else 0.5f, label = "audioAlpha")
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(AppColors.Sombra)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(AppColors.Tecnica.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) { Text("🎵", fontSize = 20.sp) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Efectos de Sonido", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
+                Text("Sonidos al interactuar", fontSize = 11.sp, color = AppColors.Eco)
+            }
+            BgToggle(checked = enabled, onChecked = onToggle)
+        }
+
+        if (enabled) {
+            Column {
+                Text("Volumen: $volume%", fontSize = 11.sp, color = AppColors.Eco)
+                Slider(
+                    value = volume.toFloat(),
+                    onValueChange = { onVolumeChange(it.toInt()) },
+                    valueRange = 0f..100f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = AppColors.Tecnica,
+                        activeTrackColor = AppColors.Maldicion
+                    )
+                )
+            }
+
+            Text("Tipo de Sonido", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
+            
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(SoundType.entries) { type ->
+                    val isSelected = type == selectedType
+                    val bgColor by animateColorAsState(if (isSelected) AppColors.Maldicion.copy(alpha = 0.25f) else AppColors.Dominio)
+                    val borderColor by animateColorAsState(if (isSelected) AppColors.Maldicion else Color.Transparent)
+
+                    Column(
+                        modifier = Modifier
+                            .width(100.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(bgColor)
+                            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+                            .clickWithSound(onClick = { onTypeSelect(type) })
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = when(type) {
+                                SoundType.SYSTEM -> "📱"
+                                SoundType.MINECRAFT_CLICK -> "⛏️"
+                                SoundType.TELEPORT1_CW1OT9L -> "✨"
+                            }, 
+                            fontSize = 20.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = type.name.lowercase().replace("_", " ").capitalize(),
+                            fontSize = 8.sp,
+                            color = if (isSelected) AppColors.Reversa else AppColors.Eco,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -616,9 +727,10 @@ private fun SpeedSliderCard(speed: Float, onSlider: (Float) -> Unit) {
 
 @Composable
 private fun BgToggle(checked: Boolean, onChecked: (Boolean) -> Unit) {
+    val click = soundClick { onChecked(!checked) }
     Switch(
         checked = checked, 
-        onCheckedChange = onChecked,
+        onCheckedChange = { click() },
         colors = SwitchDefaults.colors(
             checkedThumbColor = Color.White,
             checkedTrackColor = AppColors.Maldicion,
@@ -679,7 +791,7 @@ private fun SystemSettingsSection(
 @Composable
 private fun ResetBackgroundButton(onClick: () -> Unit) {
     Button(
-        onClick = onClick,
+        onClick = soundClick { onClick() },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = AppColors.Dominio)
@@ -691,7 +803,10 @@ private fun ResetBackgroundButton(onClick: () -> Unit) {
 @Composable
 private fun SettingsHeader(onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().padding(top = 52.dp, start = 20.dp, end = 20.dp, bottom = 16.dp)) {
-        IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).clip(RoundedCornerShape(12.dp)).background(AppColors.Sombra)) {
+        IconButton(
+            onClick = soundClick { onBack() }, 
+            modifier = Modifier.align(Alignment.CenterStart).clip(RoundedCornerShape(12.dp)).background(AppColors.Sombra)
+        ) {
             Text("←", color = AppColors.Reversa)
         }
         Text("Ajustes", modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = AppColors.Reversa)
