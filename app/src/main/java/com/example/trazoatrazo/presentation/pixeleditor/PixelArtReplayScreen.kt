@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +28,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.trazoatrazo.audio.clickWithSound
+import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.data.local.repository.PixelArtRepository
 import com.example.trazoatrazo.ui.components.BackMenuButton
 import com.example.trazoatrazo.ui.components.DrawingButtons
@@ -177,7 +180,7 @@ fun PixelArtReplayScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 FloatingActionButton(
-                    onClick = { showSettings = true },
+                    onClick = soundClick { showSettings = true },
                     containerColor = Color.Black.copy(alpha = 0.5f),
                     contentColor = Color.White,
                     shape = CircleShape,
@@ -218,7 +221,7 @@ fun PixelArtReplayScreen(
                             ReplaySpeed.entries.forEach { speed ->
                                 FilterChip(
                                     selected = currentSpeed == speed,
-                                    onClick = { currentSpeed = speed },
+                                    onClick = soundClick { currentSpeed = speed },
                                     label = { Text(speed.label) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = AppColors.Maldicion,
@@ -251,7 +254,9 @@ fun PixelArtReplayScreen(
                                         .size(40.dp)
                                         .clip(CircleShape)
                                         .background(color)
-                                        .clickable { canvasBgColor = color }
+                                        .clickWithSound(
+                                            onClick = { canvasBgColor = color }
+                                        )
                                         .then(
                                             if (canvasBgColor == color) Modifier.background(color.copy(alpha = 0.5f)) else Modifier
                                         ),
@@ -267,7 +272,11 @@ fun PixelArtReplayScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = showTexts, onCheckedChange = { showTexts = it })
+                            val soundAction = soundClick { showTexts = !showTexts }
+                            Checkbox(
+                                checked = showTexts,
+                                onCheckedChange = { soundAction() }
+                            )
                             Text("Mostrar mensajes finales", color = Color.White)
                         }
 
@@ -298,7 +307,7 @@ fun PixelArtReplayScreen(
                     }
 
                     Button(
-                        onClick = { showSettings = false },
+                        onClick = soundClick { showSettings = false },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = AppColors.Maldicion)
                     ) {

@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.trazoatrazo.audio.clickWithSound
+import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.data.local.repository.PixelArtRepository
 import com.example.trazoatrazo.ui.theme.AppColors
 import java.text.SimpleDateFormat
@@ -131,7 +133,7 @@ fun MyCreationsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 Button(
-                    onClick  = onNewCreation,
+                    onClick  = soundClick { onNewCreation() },
                     modifier = Modifier.fillMaxWidth(),
                     shape    = RoundedCornerShape(14.dp),
                     colors   = ButtonDefaults.buttonColors(containerColor = AppColors.Maldicion)
@@ -168,9 +170,7 @@ private fun MyCreationsHeader(onBack: () -> Unit, count: Int) {
                 .align(Alignment.CenterStart)
                 .clip(RoundedCornerShape(10.dp))
                 .background(AppColors.Sombra)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication        = null,
+                .clickWithSound(
                     onClick           = onBack
                 )
                 .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -213,9 +213,7 @@ private fun SortChip(label: String, isSelected: Boolean, onClick: () -> Unit) {
                 color = if (isSelected) Color.Transparent else AppColors.Maldicion.copy(alpha = 0.2f),
                 shape = RoundedCornerShape(20.dp)
             )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication        = null,
+            .clickWithSound(
                 onClick           = onClick
             )
             .padding(horizontal = 14.dp, vertical = 6.dp)
@@ -249,9 +247,7 @@ private fun CreationCard(
             .clip(RoundedCornerShape(18.dp))
             .background(AppColors.Sombra)
             .border(1.dp, AppColors.Maldicion.copy(alpha = 0.15f), RoundedCornerShape(18.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication        = null,
+            .clickWithSound(
                 onClick           = onClick
             )
     ) {
@@ -351,9 +347,7 @@ private fun ActionChip(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(bgColor)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication        = null,
+            .clickWithSound(
                 onClick           = onClick
             )
             .padding(vertical = 5.dp),
@@ -478,12 +472,12 @@ private fun DeleteConfirmDialog(
                     lineHeight = 18.sp
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = soundClick { onDismiss() }) {
                         Text("Cancelar", color = AppColors.Eco)
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = onConfirm,
+                        onClick = soundClick { onConfirm() },
                         colors  = ButtonDefaults.buttonColors(containerColor = AppColors.Sukuna)
                     ) {
                         Text("Eliminar", color = Color.White)

@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.trazoatrazo.audio.clickWithSound
+import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.data.PixelArtwork
 import com.example.trazoatrazo.data.local.repository.PixelArtRepository
 import com.example.trazoatrazo.presentation.pixeleditor.PixelArtViewModel
@@ -674,10 +676,10 @@ private fun SaveArtworkDialog(
                         modifier      = Modifier.fillMaxWidth()
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onDismiss) { Text("Cancelar", color = AppColors.Eco) }
+                        TextButton(onClick = soundClick { onDismiss() }) { Text("Cancelar", color = AppColors.Eco) }
                         Spacer(Modifier.width(8.dp))
                         Button(
-                            onClick = { onConfirm(name.ifBlank { "Mi creación" }) },
+                            onClick = soundClick { onConfirm(name.ifBlank { "Mi creación" }) },
                             colors  = ButtonDefaults.buttonColors(containerColor = AppColors.Maldicion)
                         ) { Text("Guardar", color = Color.White) }
                     }
@@ -704,10 +706,10 @@ private fun ResizeConfirmDialog(targetSize: Int, onConfirm: () -> Unit, onDismis
                     fontSize   = 13.sp, color = AppColors.Eco, lineHeight = 18.sp
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancelar", color = AppColors.Eco) }
+                    TextButton(onClick = soundClick { onDismiss() }) { Text("Cancelar", color = AppColors.Eco) }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = onConfirm,
+                        onClick = soundClick { onConfirm() },
                         colors  = ButtonDefaults.buttonColors(containerColor = AppColors.Sukuna)
                     ) { Text("Cambiar y borrar", color = Color.White) }
                 }
@@ -733,10 +735,10 @@ private fun ExitConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
                     fontSize   = 13.sp, color = AppColors.Eco, lineHeight = 18.sp
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancelar", color = AppColors.Eco) }
+                    TextButton(onClick = soundClick { onDismiss() }) { Text("Cancelar", color = AppColors.Eco) }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = onConfirm,
+                        onClick = soundClick { onConfirm() },
                         colors  = ButtonDefaults.buttonColors(containerColor = AppColors.Sukuna)
                     ) { Text("Salir y borrar", color = Color.White) }
                 }
@@ -765,10 +767,8 @@ private fun PixelEditorHeader(
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
                 .background(AppColors.Sombra)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication        = null,
-                    onClick           = onBack
+                .clickWithSound(
+                    onClick = onBack
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) { Text("←", fontSize = 15.sp, color = AppColors.ReversaSuave) }
@@ -784,11 +784,9 @@ private fun PixelEditorHeader(
                     .alpha(if (canReplay) 1f else 0.4f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(AppColors.Dominio)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication        = null,
-                        enabled           = canReplay,
-                        onClick           = onReplayClick
+                    .then(
+                        if (canReplay) Modifier.clickWithSound(onClick = onReplayClick)
+                        else Modifier
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) { Text("▶️", fontSize = 15.sp) }
@@ -799,11 +797,9 @@ private fun PixelEditorHeader(
                     .alpha(if (isSaving) 0.6f else 1f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(AppColors.Maldicion)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication        = null,
-                        enabled           = !isSaving,
-                        onClick           = onSaveClick
+                    .then(
+                        if (!isSaving) Modifier.clickWithSound(onClick = onSaveClick)
+                        else Modifier
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
@@ -1038,7 +1034,7 @@ private fun ToolButton(emoji: String, label: String, isSelected: Boolean, onClic
             .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
             .border(1.dp, borderColor, RoundedCornerShape(14.dp))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -1053,7 +1049,7 @@ private fun GridSizeChip(size: Int, isSelected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (isSelected) AppColors.Maldicion else AppColors.Sombra)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         Text("${size}×${size}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (isSelected) Color.White else AppColors.Eco)
@@ -1066,7 +1062,7 @@ private fun ShapeModeChip(label: String, selected: Boolean, onClick: () -> Unit)
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) AppColors.Maldicion else AppColors.Sombra)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .clickWithSound(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(label, fontSize = 12.sp, color = if (selected) Color.White else AppColors.Eco)
@@ -1081,7 +1077,10 @@ private fun IconActionButton(emoji: String, enabled: Boolean = true, onClick: ()
             .alpha(if (enabled) 1f else 0.35f)
             .clip(RoundedCornerShape(10.dp))
             .background(AppColors.Sombra)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClick = onClick),
+            .then(
+                if (enabled) Modifier.clickWithSound(onClick = onClick)
+                else Modifier
+            ),
         contentAlignment = Alignment.Center
     ) { Text(emoji, fontSize = 16.sp) }
 }
@@ -1098,7 +1097,7 @@ private fun ColorSwatchButton(color: Color, isSelected: Boolean, onClick: () -> 
                 color = if (isSelected) AppColors.Tecnica else AppColors.Eco.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(10.dp)
             )
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .clickWithSound(onClick = onClick)
     )
 }
 
@@ -1110,7 +1109,7 @@ private fun CustomColorButton(onClick: () -> Unit) {
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.sweepGradient(listOf(Color(0xFFE53935), Color(0xFFFFEB3B), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFE53935))))
             .border(1.dp, AppColors.Eco.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+            .clickWithSound(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
 }
@@ -1137,9 +1136,9 @@ private fun ColorPickerDialog(initialColor: Color, onColorSelected: (Color) -> U
                 ColorSliderRow("Saturación", saturation, 0f..1f,   { saturation = it })
                 ColorSliderRow("Brillo",     brightness, 0f..1f,   { brightness = it })
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancelar", color = AppColors.Eco) }
+                    TextButton(onClick = soundClick { onDismiss() }) { Text("Cancelar", color = AppColors.Eco) }
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = { onColorSelected(currentColor); onDismiss() }, colors = ButtonDefaults.buttonColors(containerColor = AppColors.Maldicion)) {
+                    Button(onClick = soundClick { onColorSelected(currentColor); onDismiss() }, colors = ButtonDefaults.buttonColors(containerColor = AppColors.Maldicion)) {
                         Text("Usar color", color = Color.White)
                     }
                 }
