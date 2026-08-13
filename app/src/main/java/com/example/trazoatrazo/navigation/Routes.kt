@@ -14,6 +14,9 @@ object Routes {
     const val LETTER_CONTENT = "letter_content"
 
     const val MY_CREATIONS = "my_creations"
+    const val COLORING     = "coloring"
+    const val GARDEN       = "garden"
+    const val COLLECTIBLES = "collectibles"
 
     const val PIXEL_EDITOR_NEW  = "pixel_editor_new"
 

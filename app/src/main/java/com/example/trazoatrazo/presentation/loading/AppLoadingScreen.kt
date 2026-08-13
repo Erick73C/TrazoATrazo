@@ -124,7 +124,7 @@ fun AppLoadingScreen(
 
             // ── Mensaje secundario ────────────────────────────────────────
             Text(
-                text     = "Preparando tus recuerdos...",
+                text     = "Preparando Dibujos...",
                 fontSize = 13.sp,
                 color    = LoadingText.copy(alpha = messageAlpha.value)
             )

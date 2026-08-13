@@ -1,12 +1,21 @@
 package com.example.trazoatrazo.presentation.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,10 +23,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -30,6 +42,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -202,6 +216,8 @@ fun HomeScreen(
     val welcomeAnimProvider = remember { { welcomeAnim.value } }
     val tabsAnimProvider    = remember { { tabsAnim.value } }
 
+    var showCategories by rememberSaveable { mutableStateOf(false) }
+
     DynamicBackground(
         theme   = LocalAppColors.current.appTheme,
         config  = LocalBackgroundConfig.current,
@@ -216,7 +232,6 @@ fun HomeScreen(
                 activeEvent       = activeEvent,
                 streakCount       = daysOpenedCount,
                 onSettingsClick   = settingsWithSound,
-                onMyCreationsClick = myCreationsWithSound,
                 onEventClick       = { showEventInfo = true },
                 transparency      = transparency
             )
@@ -250,35 +265,77 @@ fun HomeScreen(
                 transparency      = transparency
             )
 
-            // ── TAB ROW ───────────────────────────────────────────────────────
-            CategoryTabRow(
-                tabs              = homeTabs,
-                selectedIndex     = pagerState.currentPage,
-                animValueProvider = tabsAnimProvider,
-                transparency      = transparency,
-                onTabClick        = { index ->
-                    coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                }
-            )
+            // ── MAIN CONTENT ─────────────────────────────────────────────────
+            AnimatedContent<Boolean>(
+                targetState = showCategories,
+                transitionSpec = {
+                    (fadeIn(animationSpec = tween(400)) + scaleIn(initialScale = 0.92f)) togetherWith
+                    (fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.92f))
+                },
+                label = "home_content_transition"
+            ) { targetShowCategories: Boolean ->
+                if (!targetShowCategories) {
+                    HomeMenu(
+                        animValueProvider = tabsAnimProvider,
+                        onMyCreationsClick = myCreationsWithSound,
+                        onDrawingsClick = { showCategories = true },
+                        onColoringClick = { /* Próximamente */ },
+                        onGardenClick = { /* Próximamente */ },
+                        onCollectiblesClick = { /* Próximamente */ },
+                        transparency = transparency
+                    )
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HeaderActionButton(
+                                content = { Text("⬅️", fontSize = 14.sp) },
+                                onClick = { showCategories = false },
+                                transparency = transparency
+                            )
+                            Text(
+                                text = "Categorías de Dibujo",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppColors.Reversa
+                            )
+                        }
 
-            // ── PAGER ─────────────────────────────────────────────────────────
-            HorizontalPager(
-                state    = pagerState,
-                modifier = Modifier.weight(1f),
-                beyondViewportPageCount = 0,
-                key                  = { page -> page }
-            ) { page ->
-                val tab = homeTabs[page]
-                when (tab.categoryId) {
-                    Routes.Category.GALLERY ->
-                        GalleryScreen()
-                    else ->
-                        DrawingsPage(
-                            categoryId     = tab.categoryId,
-                            activeEvent    = activeEvent,
-                            daysOpenedCount = daysOpenedCount,
-                            onDrawingClick = drawingWithSound
+                        CategoryTabRow(
+                            tabs = homeTabs,
+                            selectedIndex = pagerState.currentPage,
+                            animValueProvider = tabsAnimProvider,
+                            transparency = transparency,
+                            onTabClick = { index: Int ->
+                                coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                            }
                         )
+
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.weight(1f),
+                            beyondViewportPageCount = 0,
+                            key = { page: Int -> page }
+                        ) { page: Int ->
+                            val tab = homeTabs[page]
+                            when (tab.categoryId) {
+                                Routes.Category.GALLERY ->
+                                    GalleryScreen()
+                                else ->
+                                    DrawingsPage(
+                                        categoryId = tab.categoryId,
+                                        activeEvent = activeEvent,
+                                        daysOpenedCount = daysOpenedCount,
+                                        onDrawingClick = drawingWithSound
+                                    )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -302,7 +359,6 @@ private fun HomeHeader(
     activeEvent:       SpecialEvent?,
     streakCount:       Int,
     onSettingsClick:   () -> Unit,
-    onMyCreationsClick: () -> Unit,
     onEventClick:      () -> Unit,
     transparency:      Float
 ) {
@@ -392,7 +448,7 @@ private fun HomeHeader(
                     }
 
                     Text(
-                        text     = "V 4.3",
+                        text     = "V 4.4",
                         fontSize = 10.sp,
                         color    = AppColors.Eco.copy(alpha = 0.7f)
                     )
@@ -409,12 +465,6 @@ private fun HomeHeader(
                         transparency = transparency
                     )
                 }
-
-                HeaderActionButton(
-                    content = { Text("🖼️", fontSize = 16.sp) },
-                    onClick = onMyCreationsClick,
-                    transparency = transparency
-                )
 
                 HeaderActionButton(
                     content = { Text("⚙️", fontSize = 17.sp) },
@@ -453,6 +503,313 @@ private fun HeaderActionButton(
         contentAlignment = Alignment.Center,
         content = { content() }
     )
+}
+
+@Composable
+private fun HomeMenu(
+    animValueProvider: () -> Float,
+    onMyCreationsClick: () -> Unit,
+    onDrawingsClick: () -> Unit,
+    onColoringClick: () -> Unit,
+    onGardenClick: () -> Unit,
+    onCollectiblesClick: () -> Unit,
+    transparency: Float = 0f
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = animValueProvider() }
+    ) {
+        // Decoración de fondo sutil
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val color = Color.White.copy(alpha = 0.03f)
+            drawCircle(color, radius = 100.dp.toPx(), center = Offset(size.width * 0.9f, size.height * 0.2f))
+            drawCircle(color, radius = 60.dp.toPx(), center = Offset(size.width * 0.1f, size.height * 0.8f))
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Botón Llamativo: Mis Creaciones
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                AppColors.Maldicion.copy(alpha = (0.85f * (1f - transparency)).coerceIn(0f, 1f)),
+                                AppColors.Expansion.copy(alpha = (0.85f * (1f - transparency)).coerceIn(0f, 1f))
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(1000f, 1000f)
+                        )
+                    )
+                    .clickable { onMyCreationsClick() }
+            ) {
+                // Brillo decorativo interno
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.15f), Color.Transparent),
+                            radius = size.width * 0.6f
+                        ),
+                        center = Offset(size.width * 0.8f, 0f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color.White.copy(alpha = 0.25f))
+                            .padding(2.dp)
+                            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("🖼️", fontSize = 36.sp)
+                    }
+                    Spacer(Modifier.width(20.dp))
+                    Column {
+                        Text(
+                            text = "Mis Creaciones",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            letterSpacing = 0.5.sp
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Toca para ver tu galería personal",
+                                fontSize = 12.sp,
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                }
+                
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_recuerdos_logo_foreground),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(90.dp)
+                        .offset(x = 20.dp, y = 25.dp)
+                        .alpha(0.15f),
+                    tint = Color.White
+                )
+            }
+
+            // Grid de 4 botones con más detalle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                MenuSmallButton(
+                    modifier = Modifier.weight(1f),
+                    emoji = "🎨",
+                    title = "Dibujos",
+                    subtitle = "Crea tus propios dibujos",
+                    accentColor = AppColors.SpringAccent,
+                    badgeText = "POPULAR",
+                    onClick = onDrawingsClick,
+                    transparency = transparency
+                )
+                MenuSmallButton(
+                    modifier = Modifier.weight(1f),
+                    emoji = "🖍️",
+                    title = "Colorear",
+                    subtitle = "Dales vida a tus trazos y relájate",
+                    accentColor = Color(0xFFFACC15),
+                    badgeText = "MUY PRONTO",
+                    onClick = onColoringClick,
+                    transparency = transparency
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                MenuSmallButton(
+                    modifier = Modifier.weight(1f),
+                    emoji = "🏡",
+                    title = "Jardín",
+                    subtitle = "Aqui podras poner los dibujos ya allas visto en un gardin",
+                    accentColor = Color(0xFF4ADE80),
+                    badgeText = "PROXIMAMENTE",
+                    onClick = onGardenClick,
+                    transparency = transparency
+                )
+                MenuSmallButton(
+                    modifier = Modifier.weight(1f),
+                    emoji = "💎",
+                    title = "Coleccion",
+                    subtitle = "Descubre nuevas figuritas y coleccionalas",
+                    accentColor = Color(0xFF60A5FA),
+                    badgeText = "PROXIMAMENTE",
+                    onClick = onCollectiblesClick,
+                    transparency = transparency
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuSmallButton(
+    modifier: Modifier = Modifier,
+    emoji: String,
+    title: String,
+    subtitle: String,
+    accentColor: Color,
+    badgeText: String? = null,
+    onClick: () -> Unit,
+    transparency: Float = 0f
+) {
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "button_scale"
+    )
+
+    // Animación de flotación suave para el icono
+    val infiniteTransition = rememberInfiniteTransition(label = "button_icon_float")
+    val iconOffset by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = -4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = EaseInOutSine),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "iconOffset"
+    )
+
+    Box(
+        modifier = modifier
+            .scale(scale)
+            .height(155.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(AppColors.Sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
+            .drawWithContent {
+                drawContent()
+                // Patrón de puntos sutil en el fondo
+                val dotColor = accentColor.copy(alpha = 0.08f)
+                val spacing = 12.dp.toPx()
+                for (x in 0 until (size.width / spacing).toInt()) {
+                    for (y in 0 until (size.height / spacing).toInt()) {
+                        drawCircle(dotColor, radius = 1.2f.dp.toPx(), center = Offset(x * spacing + spacing/2, y * spacing + spacing/2))
+                    }
+                }
+                
+                val borderAlpha = if (transparency > 0f) 0.45f * transparency else 0.35f
+                drawRoundRect(
+                    color = AppColors.Maldicion.copy(alpha = borderAlpha),
+                    cornerRadius = CornerRadius(28.dp.toPx()),
+                    style = Stroke(1.8f)
+                )
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { 
+                    onClick()
+                }
+            )
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        isPressed = event.type == PointerEventType.Press
+                    }
+                }
+            }
+            .padding(16.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .offset(y = iconOffset.dp)
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(accentColor.copy(alpha = 0.35f), accentColor.copy(alpha = 0.15f))
+                        )
+                    )
+                    .drawWithContent {
+                        drawContent()
+                        drawRoundRect(
+                            color = accentColor.copy(alpha = 0.4f),
+                            cornerRadius = CornerRadius(12.dp.toPx()),
+                            style = Stroke(1.2f.dp.toPx())
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(emoji, fontSize = 22.sp)
+            }
+            
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Black,
+                    color = AppColors.Reversa,
+                    lineHeight = 18.sp
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = AppColors.ReversaSuave, // Más contraste
+                    lineHeight = 14.sp,
+                    maxLines = 3
+                )
+            }
+        }
+
+        // Indicador de flecha sutil abajo a la derecha
+        Text(
+            "→",
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .alpha(0.3f),
+            fontSize = 16.sp,
+            color = AppColors.Eco
+        )
+
+        if (badgeText != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-4).dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(accentColor)
+                    .padding(horizontal = 5.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = badgeText,
+                    fontSize = 7.5.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White
+                )
+            }
+        }
+    }
 }
 
 // WELCOME + ENVELOPE
@@ -849,8 +1206,8 @@ private fun DrawingsPage(
 
             itemsIndexed(
                 items = drawings,
-                key   = { _, drawing -> drawing.id }
-            ) { _, drawing ->
+                key   = { _: Int, drawing: DrawingItem -> drawing.id }
+            ) { _: Int, drawing: DrawingItem ->
                 val capsule = remember(drawing.capsuleId) {
                     drawing.capsuleId?.let { CapsuleUtils.findCapsuleById(it) }
                 }
