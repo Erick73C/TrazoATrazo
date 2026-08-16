@@ -69,8 +69,9 @@ val specialEventsList: List<SpecialEvent> = listOf(
         extraWelcomeMessages = listOf(
             "🎂 ¡Feliz cumpleaños! tkm",
             "🫂 Te mando un abrazo muy grande, que te la pases muy bonito",
-            "🎉 Un año más de vida, un año más de cosas bonitas",
-            "🎈 Que se cumplan todos tus deseos hoy"
+            "🎉 Espero que cumplas muchos años mas",
+            "🎈 Que se cumplan todos tus deseos",
+            "🎂 Me guardas un pedaso de pastel jajaja"
         ),
         temporaryDrawingId         = Routes.Drawings.BIRTHDAY_CAKE,
         temporaryDrawingCategoryId = Routes.Category.SPECIAL

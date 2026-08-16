@@ -106,7 +106,8 @@ fun HomeScreen(
     onDrawingClick: (categoryId: String, drawingId: String) -> Unit,
     onLetterClick:  () -> Unit,
     onSettingsClick: () -> Unit,
-    onMyCreationsClick: () -> Unit
+    onMyCreationsClick: () -> Unit,
+    onColoringClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val transparency = LocalUiTransparency.current
@@ -279,7 +280,7 @@ fun HomeScreen(
                         animValueProvider = tabsAnimProvider,
                         onMyCreationsClick = myCreationsWithSound,
                         onDrawingsClick = { showCategories = true },
-                        onColoringClick = { /* Próximamente */ },
+                        onColoringClick     = onColoringClick,
                         onGardenClick = { /* Próximamente */ },
                         onCollectiblesClick = { /* Próximamente */ },
                         transparency = transparency
@@ -510,9 +511,9 @@ private fun HomeMenu(
     animValueProvider: () -> Float,
     onMyCreationsClick: () -> Unit,
     onDrawingsClick: () -> Unit,
-    onColoringClick: () -> Unit,
     onGardenClick: () -> Unit,
     onCollectiblesClick: () -> Unit,
+    onColoringClick: () -> Unit,
     transparency: Float = 0f
 ) {
     Box(
@@ -627,13 +628,14 @@ private fun HomeMenu(
                     onClick = onDrawingsClick,
                     transparency = transparency
                 )
+                //AQUI
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
                     emoji = "🖍️",
                     title = "Colorear",
                     subtitle = "Dales vida a tus trazos y relájate",
-                    accentColor = Color(0xFFFACC15),
-                    badgeText = "MUY PRONTO",
+                    accentColor = Color(0xFFFA1565),
+                    badgeText = "NUEVO",
                     onClick = onColoringClick,
                     transparency = transparency
                 )
@@ -648,7 +650,7 @@ private fun HomeMenu(
                     emoji = "🏡",
                     title = "Jardín",
                     subtitle = "Aqui podras poner los dibujos ya allas visto en un gardin",
-                    accentColor = Color(0xFF4ADE80),
+                    accentColor = Color(0xFF673AB7),
                     badgeText = "PROXIMAMENTE",
                     onClick = onGardenClick,
                     transparency = transparency
@@ -658,7 +660,7 @@ private fun HomeMenu(
                     emoji = "💎",
                     title = "Coleccion",
                     subtitle = "Descubre nuevas figuritas y coleccionalas",
-                    accentColor = Color(0xFF60A5FA),
+                    accentColor = Color(0xFF6093FA),
                     badgeText = "PROXIMAMENTE",
                     onClick = onCollectiblesClick,
                     transparency = transparency

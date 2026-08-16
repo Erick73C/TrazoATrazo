@@ -65,7 +65,9 @@ import com.example.trazoatrazo.ui.theme.typographyFor
 import com.example.trazoatrazo.utils.CapsuleUtils
 import com.example.trazoatrazo.utils.UnlockUtils
 import com.example.trazoatrazo.presentation.loading.AppLoadingScreen
-
+import com.example.trazoatrazo.drawings.special.ColoringEditorScreen
+import com.example.trazoatrazo.presentation.coloring.ColoringListScreen
+import com.example.trazoatrazo.presentation.coloring.ColoringViewModel
 @Composable
 fun AppNavigation(
     navController: NavHostController = rememberNavController()
@@ -78,6 +80,7 @@ fun AppNavigation(
     val selectedMessageStyle by settingsViewModel.selectedMessageStyle.collectAsStateWithLifecycle()
     val pixelArtViewModel: PixelArtViewModel = viewModel()
     val appUsageViewModel: AppUsageViewModel = viewModel()
+    val coloringViewModel: ColoringViewModel = viewModel()
 
     // Evita que themeReady (que suele llegar rápido) corte la animación
     // a medio camino.
@@ -109,7 +112,8 @@ fun AppNavigation(
                         },
                         onLetterClick = { navController.navigate(Routes.LETTER) },
                         onSettingsClick = { navController.navigate(Routes.SETTINGS) },
-                        onMyCreationsClick = { navController.navigate(Routes.MY_CREATIONS) }
+                        onMyCreationsClick = { navController.navigate(Routes.MY_CREATIONS) },
+                        onColoringClick = { navController.navigate(Routes.COLORING_LIST)}
                     )
                 }
 
@@ -245,6 +249,35 @@ fun AppNavigation(
                         PixelArtReplayScreen(
                             drawingId = id,
                             viewModel = pixelArtViewModel,
+                            onBack    = { navController.popBackStack() }
+                        )
+                    } else {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    }
+                }
+
+                // ── "Colorear" — lista + editor ────────────────────────────────
+                composable(Routes.COLORING_LIST) {
+                    ColoringListScreen(
+                        viewModel          = coloringViewModel,
+                        appUsageViewModel  = appUsageViewModel,
+                        onBack             = { navController.popBackStack() },
+                        onDrawingClick     = { drawingId ->
+                            navController.navigate(Routes.coloringEditor(drawingId))
+                        }
+                    )
+                }
+
+                composable(
+                    route     = Routes.COLORING_EDITOR,
+                    arguments = listOf(navArgument("drawingId") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val drawingId = backStackEntry.arguments?.getString("drawingId")
+
+                    if (drawingId != null) {
+                        ColoringEditorScreen(
+                            drawingId = drawingId,
+                            viewModel = coloringViewModel,
                             onBack    = { navController.popBackStack() }
                         )
                     } else {

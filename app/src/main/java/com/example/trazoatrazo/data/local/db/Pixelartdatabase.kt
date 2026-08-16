@@ -4,7 +4,11 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.trazoatrazo.data.local.dao.ColoringDrawingDao
 import com.example.trazoatrazo.data.local.dao.PixelDrawingDao
+import com.example.trazoatrazo.data.local.entity.ColoringDrawingEntity
 import com.example.trazoatrazo.data.local.entity.PixelDrawingEntity
 import com.example.trazoatrazo.data.local.entity.StrokeEntity
 
@@ -17,22 +21,68 @@ import com.example.trazoatrazo.data.local.entity.StrokeEntity
  *
  * Singleton: una sola instancia para toda la app.
  * Se crea en [AppNavigation] (o en Application) y se pasa al Repository.
+ *
+ *
+ * Versión 2 — agrega la tabla de "Dibujos para colorear":
+ *   · coloring_progress → progreso acumulado por dibujo (ver [ColoringDrawingEntity])
+ *
+ * Ambas tablas nuevas no tienen relación con las del pixel editor — conviven
+ * en la misma base solo por conveniencia (un único archivo .db, un único
+ * singleton), no porque compartan lógica.
+ *
+ * Singleton: una sola instancia para toda la app.
+ * Se crea en [AppNavigation] (o en Application) y se pasa a cada Repository.
  */
 @Database(
     entities = [
         PixelDrawingEntity::class,
-        StrokeEntity::class
+        StrokeEntity::class,
+        ColoringDrawingEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class PixelArtDatabase : RoomDatabase() {
 
     abstract fun pixelDrawingDao(): PixelDrawingDao
+    abstract fun coloringDrawingDao(): ColoringDrawingDao
 
     companion object {
         @Volatile
         private var INSTANCE: PixelArtDatabase? = null
+
+        /**
+         * Migración 1 → 2: agrega ÚNICAMENTE la tabla `coloring_progress`.
+         *
+         * No toca `pixel_drawings` ni `drawing_strokes` — los dibujos y
+         * trazos ya guardados por el usuario en el editor de píxeles se
+         * conservan intactos. Sin esta migración explícita, Room caería en
+         * `fallbackToDestructiveMigration()` y borraría TODA la base de
+         * datos (incluidas las creaciones del pixel editor) al detectar el
+         * cambio de versión — por eso es obligatoria aquí.
+         *
+         * El esquema SQL de la tabla debe coincidir exactamente con
+         * [ColoringDrawingEntity] (tipos, nombres de columna y defaults).
+         */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `coloring_progress` (
+                        `drawingId` TEXT NOT NULL,
+                        `coloredRegionIdsRaw` TEXT NOT NULL DEFAULT '',
+                        `correctAttempts` INTEGER NOT NULL DEFAULT 0,
+                        `incorrectAttempts` INTEGER NOT NULL DEFAULT 0,
+                        `startedAt` INTEGER,
+                        `completedAt` INTEGER,
+                        `starsEarned` INTEGER NOT NULL DEFAULT 0,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`drawingId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
 
         fun getInstance(context: Context): PixelArtDatabase =
             INSTANCE ?: synchronized(this) {
@@ -41,7 +91,12 @@ abstract class PixelArtDatabase : RoomDatabase() {
                     PixelArtDatabase::class.java,
                     "pixel_art.db"
                 )
-                    .fallbackToDestructiveMigration() // en desarrollo: OK borrar y recrear
+                    .addMigrations(MIGRATION_1_2)
+                    // Red de seguridad SOLO para casos no cubiertos por
+                    // una migración explícita (ej. saltar de v1 a v3 sin
+                    // pasar por v2). Con MIGRATION_1_2 declarada arriba,
+                    // el camino normal 1→2 nunca cae aquí.
+                    .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
             }

@@ -23,6 +23,12 @@ object Routes {
     const val PIXEL_EDITOR_EDIT = "pixel_editor_edit/{artworkId}"
     const val PIXEL_REPLAY = "pixel_replay/{artworkId}"
 
+    // ── Dibujos para colorear ────────────────────────────────────────────────
+    const val COLORING_LIST = "coloring_list"
+    const val COLORING_EDITOR = "coloring_editor/{drawingId}"
+
+    fun coloringEditor(drawingId: String) = "coloring_editor/$drawingId"
+
     fun pixelEditorEdit(artworkId: String) = "pixel_editor_edit/$artworkId"
     fun pixelReplay(artworkId: String) = "pixel_replay/$artworkId"
 

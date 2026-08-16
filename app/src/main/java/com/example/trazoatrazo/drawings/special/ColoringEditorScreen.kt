@@ -1,0 +1,729 @@
+package com.example.trazoatrazo.drawings.special
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.trazoatrazo.audio.clickWithSound
+import com.example.trazoatrazo.domain.model.ColoringPaletteColor
+import com.example.trazoatrazo.domain.model.ColoringRegion
+import com.example.trazoatrazo.domain.model.ColoringRenderMode
+import com.example.trazoatrazo.presentation.coloring.ColoringTapFeedback
+import com.example.trazoatrazo.presentation.coloring.ColoringViewModel
+import com.example.trazoatrazo.ui.components.BackMenuButton
+import com.example.trazoatrazo.ui.theme.AppColors
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+
+// ── Paleta interna de la pantalla (independiente del tema de la app) ──────────
+private val UncoloredFill   = Color(0xFFF2F2F2)
+private val UncoloredBorder = Color(0xFF9E9E9E)
+private val GridLineColor   = Color(0xFFD8D8D8)
+private val NumberTextColor = Color(0xFF3A3A3A)
+private val ScreenBg        = Color(0xFF121212)
+
+// ── Pantalla principal ──────────────────────────────────────────────────────
+@Composable
+fun ColoringEditorScreen(
+    drawingId: String,
+    viewModel: ColoringViewModel = viewModel(),
+    onBack:    () -> Unit
+) {
+    val state by viewModel.editorState.collectAsStateWithLifecycle()
+    val textMeasurer = rememberTextMeasurer()
+
+    LaunchedEffect(drawingId) { viewModel.loadDrawing(drawingId) }
+
+    BackHandler(enabled = true) { onBack() }
+
+    // ── Feedback de toque (flash correcto/incorrecto sobre una región) ────────
+    var flashRegionId by remember { mutableStateOf<Int?>(null) }
+    var flashIsCorrect by remember { mutableStateOf(true) }
+    val flashAlpha = remember { Animatable(0f) }
+    val shakeOffset = remember { Animatable(0f) }
+
+    LaunchedEffect(state.lastTapFeedback) {
+        when (val feedback = state.lastTapFeedback) {
+            is ColoringTapFeedback.Correct -> {
+                flashRegionId = feedback.regionId
+                flashIsCorrect = true
+                flashAlpha.snapTo(1f)
+                flashAlpha.animateTo(0f, tween(450, easing = EaseOutCubic))
+                viewModel.consumeTapFeedback()
+            }
+            is ColoringTapFeedback.Incorrect -> {
+                flashRegionId = feedback.regionId
+                flashIsCorrect = false
+                flashAlpha.snapTo(1f)
+                shakeOffset.snapTo(0f)
+                repeat(3) {
+                    shakeOffset.animateTo(10f, tween(45))
+                    shakeOffset.animateTo(-10f, tween(45))
+                }
+                shakeOffset.animateTo(0f, tween(45))
+                flashAlpha.animateTo(0f, tween(500, easing = EaseOutCubic))
+                viewModel.consumeTapFeedback()
+            }
+            null -> Unit
+        }
+    }
+
+    // ── Pista temporal ──────────────────────────────────────────────────────
+    LaunchedEffect(state.hintActive) {
+        if (state.hintActive) {
+            delay(2000.milliseconds)
+            viewModel.clearHint()
+        }
+    }
+
+    val hintPulse by rememberInfiniteTransition(label = "hint").animateFloat(
+        initialValue  = 0.35f,
+        targetValue   = 0.85f,
+        animationSpec = infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "hintPulse"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ScreenBg)
+    ) {
+        if (state.isLoading || state.drawing == null) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("🎨", fontSize = 40.sp)
+            }
+            Box(modifier = Modifier.align(Alignment.TopStart)) {
+                BackMenuButton(onBack = onBack, tintColor = Color.White)
+            }
+        } else {
+            val drawing = state.drawing!!
+
+            Column(modifier = Modifier.fillMaxSize()) {
+
+                ColoringHeader(
+                    title           = drawing.title,
+                    onBack          = onBack,
+                    showNumbers     = state.showNumbers,
+                    onToggleNumbers = viewModel::toggleShowNumbers,
+                    onResetClick    = viewModel::resetCurrentDrawing
+                )
+
+                ProgressIndicator(
+                    coloredCount = state.progress.coloredCount,
+                    totalCount   = state.totalRegions,
+                    percent      = state.progressPercent
+                )
+
+                // ── Canvas del dibujo ────────────────────────────────────────────
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    var lastActedRegionId by remember { mutableStateOf<Int?>(null) }
+
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .offsetX(shakeOffset.value)
+                            .pointerInput(drawing.id) {
+                                awaitEachGesture {
+                                    lastActedRegionId = null
+
+                                    val down = awaitFirstDown()
+                                    val firstHit = hitRegionId(down.position, size.toSize(), drawing)
+                                    if (firstHit != null) {
+                                        lastActedRegionId = firstHit
+                                        viewModel.onRegionTapped(firstHit)
+                                    }
+
+                                    // Arrastre solo tiene sentido en modo PIXEL_GRID —
+                                    // en VECTOR las regiones son polígonos irregulares
+                                    // y "pintar de pasada" se sentiría impreciso/errático.
+                                    if (drawing.renderMode == ColoringRenderMode.PIXEL_GRID) {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            val pressed = event.changes.filter { it.pressed }
+                                            if (pressed.isEmpty()) break
+
+                                            val change = pressed.first()
+                                            val hit = hitRegionId(change.position, size.toSize(), drawing)
+                                            if (hit != null && hit != lastActedRegionId) {
+                                                lastActedRegionId = hit
+                                                viewModel.onRegionTapped(hit)
+                                            }
+                                            change.consume()
+                                        }
+                                    }
+                                }
+                            }
+                    ) {
+                        when (drawing.renderMode) {
+                            ColoringRenderMode.VECTOR -> drawVectorRegions(
+                                regions        = drawing.regions,
+                                paletteColorOf = { drawing.palette.colorFor(it) },
+                                coloredIds     = state.progress.coloredRegionIds,
+                                showNumbers    = state.showNumbers,
+                                hintActive     = state.hintActive,
+                                hintPulse      = hintPulse,
+                                selectedNumber = state.selectedColorNumber,
+                                flashRegionId  = flashRegionId,
+                                flashIsCorrect = flashIsCorrect,
+                                flashAlpha     = flashAlpha.value,
+                                textMeasurer   = textMeasurer
+                            )
+                            ColoringRenderMode.PIXEL_GRID -> drawPixelGridRegions(
+                                regions        = drawing.regions,
+                                gridSize       = drawing.gridSize.coerceAtLeast(1),
+                                paletteColorOf = { drawing.palette.colorFor(it) },
+                                coloredIds     = state.progress.coloredRegionIds,
+                                showNumbers    = state.showNumbers,
+                                hintActive     = state.hintActive,
+                                hintPulse      = hintPulse,
+                                selectedNumber = state.selectedColorNumber,
+                                flashRegionId  = flashRegionId,
+                                flashIsCorrect = flashIsCorrect,
+                                flashAlpha     = flashAlpha.value,
+                                textMeasurer   = textMeasurer
+                            )
+                        }
+                    }
+                }
+
+                // ── Paleta + Pista ────────────────────────────────────────────────
+                ColoringPaletteRow(
+                    colors           = drawing.palette.colors,
+                    selectedNumber   = state.selectedColorNumber,
+                    onColorSelected  = viewModel::selectColor,
+                    onHintClick      = viewModel::triggerHint,
+                    hintEnabled      = state.selectedColorNumber != null
+                )
+            }
+
+            // ── Diálogo de finalización ────────────────────────────────────────────
+            if (state.justCompleted) {
+                CompletionDialog(
+                    stars           = state.progress.starsEarned,
+                    accuracyPercent = state.progress.accuracyPercent,
+                    elapsedMillis   = state.progress.elapsedMillis(),
+                    onRepeat        = {
+                        viewModel.consumeCompletion()
+                        viewModel.resetCurrentDrawing()
+                    },
+                    onExit = {
+                        viewModel.consumeCompletion()
+                        onBack()
+                    }
+                )
+            }
+        }
+    }
+}
+
+// ── Helper: desplazamiento horizontal simple para el shake ────────────────────
+private fun Modifier.offsetX(dx: Float): Modifier =
+    this.then(Modifier.offset { androidx.compose.ui.unit.IntOffset(dx.roundToInt(), 0) })
+
+// ── Point-in-polygon (ray casting), coordenadas normalizadas — modo VECTOR ────
+private fun isPointInPolygon(point: Offset, polygon: List<Offset>): Boolean {
+    if (polygon.size < 3) return false
+    var inside = false
+    var j = polygon.size - 1
+    for (i in polygon.indices) {
+        val pi = polygon[i]
+        val pj = polygon[j]
+        val intersects = (pi.y > point.y) != (pj.y > point.y) &&
+                point.x < (pj.x - pi.x) * (point.y - pi.y) / (pj.y - pi.y) + pi.x
+        if (intersects) inside = !inside
+        j = i
+    }
+    return inside
+}
+
+// ── Resuelve qué región corresponde a una posición del toque, según el modo ──
+private fun hitRegionId(
+    position: Offset,
+    canvasSize: Size,
+    drawing: com.example.trazoatrazo.domain.model.ColoringDrawing
+): Int? {
+    val nx = position.x / canvasSize.width
+    val ny = position.y / canvasSize.height
+
+    return when (drawing.renderMode) {
+        ColoringRenderMode.VECTOR -> {
+            drawing.regions.firstOrNull { region ->
+                isPointInPolygon(Offset(nx, ny), region.outline)
+            }?.id
+        }
+        ColoringRenderMode.PIXEL_GRID -> {
+            val gridSize = drawing.gridSize.coerceAtLeast(1)
+            val col = (nx * gridSize).toInt().coerceIn(0, gridSize - 1)
+            val row = (ny * gridSize).toInt().coerceIn(0, gridSize - 1)
+            drawing.regions.firstOrNull { region ->
+                region.cellRow == row && region.cellCol == col
+            }?.id
+        }
+    }
+}
+
+// ── Dibujado modo VECTOR (polígonos) ───────────────────────────────────────
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorRegions(
+    regions:        List<ColoringRegion>,
+    paletteColorOf: (Int) -> Color?,
+    coloredIds:     Set<Int>,
+    showNumbers:    Boolean,
+    hintActive:     Boolean,
+    hintPulse:      Float,
+    selectedNumber: Int?,
+    flashRegionId:  Int?,
+    flashIsCorrect: Boolean,
+    flashAlpha:     Float,
+    textMeasurer:   androidx.compose.ui.text.TextMeasurer
+) {
+    regions.forEach { region ->
+        val isColored = region.id in coloredIds
+        val regionColor = paletteColorOf(region.correctColorNumber) ?: UncoloredFill
+
+        val path = Path().apply {
+            region.outline.forEachIndexed { i, p ->
+                val x = p.x * size.width
+                val y = p.y * size.height
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
+        }
+
+        drawPath(path = path, color = if (isColored) regionColor else UncoloredFill)
+
+        if (hintActive && !isColored && region.correctColorNumber == selectedNumber) {
+            drawPath(path = path, color = regionColor.copy(alpha = hintPulse))
+        }
+
+        if (region.id == flashRegionId && flashAlpha > 0.01f) {
+            val flashColor = if (flashIsCorrect) Color(0xFF4CAF50) else Color(0xFFE53935)
+            drawPath(path = path, color = flashColor.copy(alpha = flashAlpha * 0.55f))
+        }
+
+        drawPath(path = path, color = UncoloredBorder, style = Stroke(width = 1.6f))
+
+        if (showNumbers && !isColored) {
+            val labelX = region.labelPosition.x * size.width
+            val labelY = region.labelPosition.y * size.height
+            drawRegionNumber(textMeasurer, region.correctColorNumber, labelX, labelY, fontSize = 15.sp)
+        }
+    }
+}
+
+// ── Dibujado modo PIXEL_GRID (celdas uniformes) ────────────────────────────
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegions(
+    regions:        List<ColoringRegion>,
+    gridSize:       Int,
+    paletteColorOf: (Int) -> Color?,
+    coloredIds:     Set<Int>,
+    showNumbers:    Boolean,
+    hintActive:     Boolean,
+    hintPulse:      Float,
+    selectedNumber: Int?,
+    flashRegionId:  Int?,
+    flashIsCorrect: Boolean,
+    flashAlpha:     Float,
+    textMeasurer:   androidx.compose.ui.text.TextMeasurer
+) {
+    val cellW = size.width / gridSize
+    val cellH = size.height / gridSize
+
+    regions.forEach { region ->
+        val isColored = region.id in coloredIds
+        val regionColor = paletteColorOf(region.correctColorNumber) ?: UncoloredFill
+
+        val left = region.cellCol * cellW
+        val top  = region.cellRow * cellH
+        val cellOffset = Offset(left, top)
+        val cellSize   = Size(cellW, cellH)
+
+        drawRect(
+            color   = if (isColored) regionColor else UncoloredFill,
+            topLeft = cellOffset,
+            size    = cellSize
+        )
+
+        if (hintActive && !isColored && region.correctColorNumber == selectedNumber) {
+            drawRect(
+                color   = regionColor.copy(alpha = hintPulse),
+                topLeft = cellOffset,
+                size    = cellSize
+            )
+        }
+
+        if (region.id == flashRegionId && flashAlpha > 0.01f) {
+            val flashColor = if (flashIsCorrect) Color(0xFF4CAF50) else Color(0xFFE53935)
+            drawRect(
+                color   = flashColor.copy(alpha = flashAlpha * 0.55f),
+                topLeft = cellOffset,
+                size    = cellSize
+            )
+        }
+
+        if (showNumbers && !isColored) {
+            drawRegionNumber(
+                textMeasurer = textMeasurer,
+                number       = region.correctColorNumber,
+                centerX      = left + cellW / 2f,
+                centerY      = top + cellH / 2f,
+                fontSize     = (cellH.coerceAtMost(cellW) * 0.42f).toSp()
+            )
+        }
+    }
+
+    // Líneas de cuadrícula — se dibujan una sola vez, encima de todas las celdas
+    for (i in 0..gridSize) {
+        val x = i * cellW
+        val y = i * cellH
+        drawLine(GridLineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+        drawLine(GridLineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+    }
+}
+
+// ── Helper compartido: número guía centrado ────────────────────────────────
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRegionNumber(
+    textMeasurer: androidx.compose.ui.text.TextMeasurer,
+    number:       Int,
+    centerX:      Float,
+    centerY:      Float,
+    fontSize:     androidx.compose.ui.unit.TextUnit
+) {
+    val layout = textMeasurer.measure(
+        text  = number.toString(),
+        style = TextStyle(
+            fontSize   = fontSize,
+            fontWeight = FontWeight.Bold,
+            color      = NumberTextColor
+        )
+    )
+    drawText(
+        textLayoutResult = layout,
+        topLeft = Offset(
+            centerX - layout.size.width  / 2f,
+            centerY - layout.size.height / 2f
+        )
+    )
+}
+
+/** Convierte un tamaño en píxeles del Canvas a `sp` aproximado, para que el
+ * número guía escale junto con el tamaño de celda en modo PIXEL_GRID
+ * (celdas pequeñas → número más chico, celdas grandes → número más grande). */
+private fun Float.toSp(): androidx.compose.ui.unit.TextUnit =
+    androidx.compose.ui.unit.TextUnit(this, androidx.compose.ui.unit.TextUnitType.Sp)
+
+// ── Header ──────────────────────────────────────────────────────────────────
+@Composable
+private fun ColoringHeader(
+    title:           String,
+    onBack:          () -> Unit,
+    showNumbers:     Boolean,
+    onToggleNumbers: () -> Unit,
+    onResetClick:    () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 52.dp, start = 16.dp, end = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(AppColors.Sombra)
+                .clickWithSound(onClick = onBack)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) { Text("← Menú", fontSize = 13.sp, color = Color.White) }
+
+        Text(
+            text       = title,
+            fontSize   = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color      = Color.White,
+            maxLines   = 1,
+            modifier   = Modifier.weight(1f).padding(horizontal = 10.dp),
+            textAlign  = TextAlign.Center
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(AppColors.Sombra)
+                    .clickWithSound(onClick = onToggleNumbers)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) { Text(if (showNumbers) "👁️" else "🙈", fontSize = 14.sp) }
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(AppColors.Sombra)
+                    .clickWithSound(onClick = onResetClick)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) { Text("🔄", fontSize = 14.sp) }
+        }
+    }
+}
+
+// ── Indicador de progreso ──────────────────────────────────────────────────
+@Composable
+private fun ProgressIndicator(coloredCount: Int, totalCount: Int, percent: Int) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text     = "🎨 $coloredCount de $totalCount áreas",
+                fontSize = 11.sp,
+                color    = Color.White.copy(alpha = 0.75f)
+            )
+            Text(
+                text       = "$percent%",
+                fontSize   = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color      = AppColors.Tecnica
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color.White.copy(alpha = 0.12f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(fraction = (percent / 100f).coerceIn(0f, 1f))
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(AppColors.Maldicion)
+            )
+        }
+    }
+}
+
+// ── Paleta con números + botón Pista ───────────────────────────────────────
+@Composable
+private fun ColoringPaletteRow(
+    colors:          List<ColoringPaletteColor>,
+    selectedNumber:  Int?,
+    onColorSelected: (Int) -> Unit,
+    onHintClick:     () -> Unit,
+    hintEnabled:     Boolean
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LazyRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(colors, key = { it.number }) { paletteColor ->
+                PaletteSwatch(
+                    paletteColor = paletteColor,
+                    isSelected   = paletteColor.number == selectedNumber,
+                    onClick      = { onColorSelected(paletteColor.number) }
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (hintEnabled) AppColors.Maldicion else AppColors.Sombra)
+                .then(
+                    if (hintEnabled) Modifier.clickWithSound(onClick = onHintClick) else Modifier
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Text("💡", fontSize = 16.sp)
+        }
+    }
+}
+
+@Composable
+private fun PaletteSwatch(
+    paletteColor: ColoringPaletteColor,
+    isSelected:   Boolean,
+    onClick:      () -> Unit
+) {
+    val scaleAnim by animateFloatAsState(
+        targetValue   = if (isSelected) 1.12f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "swatchScale"
+    )
+
+    Box(
+        modifier = Modifier
+            .scale(scaleAnim)
+            .size(46.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(paletteColor.color)
+            .clickWithSound(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            if (isSelected) {
+                drawRoundRect(
+                    color        = Color.White,
+                    cornerRadius = CornerRadius(12.dp.toPx()),
+                    style        = Stroke(width = 3f)
+                )
+            }
+        }
+        Text(
+            text       = paletteColor.number.toString(),
+            fontSize   = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color      = textColorForSwatch(paletteColor.color)
+        )
+    }
+}
+
+private fun textColorForSwatch(bg: Color): Color {
+    val luminance = bg.red * 0.299f + bg.green * 0.587f + bg.blue * 0.114f
+    return if (luminance > 0.55f) Color(0xFF1A1A1A) else Color.White
+}
+
+// ── Diálogo de finalización ─────────────────────────────────────────────────
+@Composable
+private fun CompletionDialog(
+    stars:           Int,
+    accuracyPercent: Int,
+    elapsedMillis:   Long,
+    onRepeat:        () -> Unit,
+    onExit:          () -> Unit
+) {
+    val timeText = remember(elapsedMillis) {
+        val totalSeconds = elapsedMillis / 1000
+        val minutes = totalSeconds / 60
+        val seconds = totalSeconds % 60
+        "%d:%02d".format(minutes, seconds)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.75f)),
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedVisibility(
+            visible = true,
+            enter   = fadeIn(tween(300)) + scaleIn(tween(350), initialScale = 0.85f),
+            exit    = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.9f)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(AppColors.Sombra)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("🎉", fontSize = 48.sp)
+                Text(
+                    text       = "¡Dibujo terminado!",
+                    fontSize   = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color      = AppColors.Reversa
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(3) { i ->
+                        Text(if (i < stars) "⭐" else "☆", fontSize = 26.sp)
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatChip(emoji = "🎯", label = "$accuracyPercent% precisión")
+                    StatChip(emoji = "⏱️", label = timeText)
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(AppColors.Dominio)
+                            .clickWithSound(onClick = onExit)
+                            .padding(horizontal = 18.dp, vertical = 12.dp)
+                    ) { Text("Volver", color = AppColors.Reversa, fontSize = 13.sp) }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(AppColors.Maldicion)
+                            .clickWithSound(onClick = onRepeat)
+                            .padding(horizontal = 18.dp, vertical = 12.dp)
+                    ) { Text("🔄 Repetir", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatChip(emoji: String, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(emoji, fontSize = 14.sp)
+        Text(label, fontSize = 12.sp, color = AppColors.Eco, fontWeight = FontWeight.Medium)
+    }
+}

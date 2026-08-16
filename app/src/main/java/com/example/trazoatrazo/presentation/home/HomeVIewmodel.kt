@@ -176,8 +176,13 @@ class HomeViewModel : ViewModel() {
             "😸 Eres increible",
             "🙈 Gestion es mejor que industrial",
             "🤍 Oyeeeeeeee, Ten un muy bonito dia ",
-            "🤔 ¿Sabías que, para hacer un dibujo toma entre 2 a 4 horas? :O ",
-            "😱 Algunos de los dibujos son referencia a algo que te regale o hice para ti"
+            "🤔 ¿Sabías que, para hacer un dibujo toma entre 4 a 7 horas? :O ",
+            "😱 Algunos de los dibujos son referencia a algo que te regale o hice para ti",
+            "😞 Se les extraña :|",
+            "🖌️ Si vas al apartado de ´mis creaciones´ podras crear tus propios dibujos ",
+
+
+
             ).let { base ->
             base + "😯 ¿Sabías que, hay actualmente en la app ${base.size + 1} mensajes de inicio de sesión? "
         }
