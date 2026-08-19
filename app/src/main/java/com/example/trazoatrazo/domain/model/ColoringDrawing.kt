@@ -55,9 +55,10 @@ enum class ColoringRenderMode {
  * [regions]         Lista de regiones/zonas que componen la ilustración.
  * [renderMode]      Ver [ColoringRenderMode]. Determina cómo el Canvas del
  *                    editor dibuja [regions] y cómo interpreta los toques.
- * [gridSize]         Lado de la cuadrícula (ej. 24 = grid de 24×24) — solo
- *                    relevante cuando [renderMode] es [ColoringRenderMode.PIXEL_GRID].
- *                    Se ignora en modo VECTOR.
+ * [gridWidth]       Ancho de la cuadrícula (columnas) — solo relevante cuando
+ *                    [renderMode] es [ColoringRenderMode.PIXEL_GRID].
+ * [gridHeight]      Alto de la cuadrícula (filas) — solo relevante cuando
+ *                    [renderMode] es [ColoringRenderMode.PIXEL_GRID].
  * [unlockRequirement] Reutiliza el mismo modelo que los dibujos animados
  *                    ([UnlockRequirement]) para desbloqueo por racha de uso.
  *                    Null = siempre disponible.
@@ -75,7 +76,8 @@ data class ColoringDrawing(
     val palette:             ColoringPalette,
     val regions:             List<ColoringRegion>,
     val renderMode:          ColoringRenderMode = ColoringRenderMode.VECTOR,
-    val gridSize:            Int = 0,
+    val gridWidth:           Int = 0,
+    val gridHeight:          Int = 0,
     val unlockRequirement:   UnlockRequirement? = null,
     val requiredPreviousId:  String? = null
 ) {

@@ -212,7 +212,8 @@ fun ColoringEditorScreen(
                             )
                             ColoringRenderMode.PIXEL_GRID -> drawPixelGridRegions(
                                 regions        = drawing.regions,
-                                gridSize       = drawing.gridSize.coerceAtLeast(1),
+                                gridWidth      = drawing.gridWidth.coerceAtLeast(1),
+                                gridHeight     = drawing.gridHeight.coerceAtLeast(1),
                                 paletteColorOf = { drawing.palette.colorFor(it) },
                                 coloredIds     = state.progress.coloredRegionIds,
                                 showNumbers    = state.showNumbers,
@@ -294,9 +295,10 @@ private fun hitRegionId(
             }?.id
         }
         ColoringRenderMode.PIXEL_GRID -> {
-            val gridSize = drawing.gridSize.coerceAtLeast(1)
-            val col = (nx * gridSize).toInt().coerceIn(0, gridSize - 1)
-            val row = (ny * gridSize).toInt().coerceIn(0, gridSize - 1)
+            val gw = drawing.gridWidth.coerceAtLeast(1)
+            val gh = drawing.gridHeight.coerceAtLeast(1)
+            val col = (nx * gw).toInt().coerceIn(0, gw - 1)
+            val row = (ny * gh).toInt().coerceIn(0, gh - 1)
             drawing.regions.firstOrNull { region ->
                 region.cellRow == row && region.cellCol == col
             }?.id
@@ -355,7 +357,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorRegions(
 // ── Dibujado modo PIXEL_GRID (celdas uniformes) ────────────────────────────
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegions(
     regions:        List<ColoringRegion>,
-    gridSize:       Int,
+    gridWidth:      Int,
+    gridHeight:     Int,
     paletteColorOf: (Int) -> Color?,
     coloredIds:     Set<Int>,
     showNumbers:    Boolean,
@@ -367,8 +370,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegion
     flashAlpha:     Float,
     textMeasurer:   androidx.compose.ui.text.TextMeasurer
 ) {
-    val cellW = size.width / gridSize
-    val cellH = size.height / gridSize
+    val cellW = size.width / gridWidth
+    val cellH = size.height / gridHeight
 
     regions.forEach { region ->
         val isColored = region.id in coloredIds
@@ -414,10 +417,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegion
     }
 
     // Líneas de cuadrícula — se dibujan una sola vez, encima de todas las celdas
-    for (i in 0..gridSize) {
+    for (i in 0..gridWidth) {
         val x = i * cellW
-        val y = i * cellH
         drawLine(GridLineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+    }
+    for (j in 0..gridHeight) {
+        val y = j * cellH
         drawLine(GridLineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
     }
 }

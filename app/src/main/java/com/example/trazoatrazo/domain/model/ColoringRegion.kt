@@ -13,7 +13,7 @@ import androidx.compose.ui.geometry.Offset
  *    normalizadas (0f..1f) — usado para dibujos con formas orgánicas
  *    libres, como "Flor Simple".
  *  - **PIXEL_GRID**: [cellRow]/[cellCol] ubican esta región como UNA celda
- *    dentro de la cuadrícula de [ColoringDrawing.gridSize] × [ColoringDrawing.gridSize]
+ *    dentro de la cuadrícula de [ColoringDrawing.gridWidth] × [ColoringDrawing.gridHeight]
  *    — usado para dibujos estilo pixel art (como el ejemplo del bowl de
  *    ramen). Aquí NO se usa [outline]; el Canvas calcula el rectángulo de
  *    la celda directamente a partir de fila/columna + tamaño de grid.

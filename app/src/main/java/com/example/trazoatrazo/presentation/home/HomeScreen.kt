@@ -449,7 +449,7 @@ private fun HomeHeader(
                     }
 
                     Text(
-                        text     = "V 4.4",
+                        text     = "V 5.0",
                         fontSize = 10.sp,
                         color    = AppColors.Eco.copy(alpha = 0.7f)
                     )
