@@ -581,8 +581,8 @@ private val spiderman = ColoringDrawing(
     palette      = spiderPalette,
     regions      = regionsFromGrid(spiderGrid),
     renderMode   = ColoringRenderMode.PIXEL_GRID,
-    gridWidth    = 20,
-    gridHeight   = 27
+    gridWidth    = 21,
+    gridHeight   = 28
 )
 
 //10 batman
@@ -755,8 +755,364 @@ private val sunflower = ColoringDrawing(
     gridHeight   = 32
 )
 
+//12 estrella
+private val startPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF2B2B2B),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFFDD701),
+            label = "Amarillo principal"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFFFB323),
+            label = "Naranja"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFFDD8102),
+            label = "Naranja oscuro"
+        )
+    )
+)
 
 
+private val startGrid = listOf(
+    "0000000000011100000000",
+    "0000000001133310000000",
+    "0000000013223100000000",
+    "0000000132222310000000",
+    "0000001322222231000000",
+    "0000013222222231000000",
+    "0000013222222223100000",
+    "0111132222222222311110",
+    "1322222222222222222231",
+    "1422222201220122222241",
+    "0143322211221122233410",
+    "0014322211221122234100",
+    "0001322241221422231000",
+    "0001332222222222331000",
+    "0001333222222223331000",
+    "0001433322222233341000",
+    "0001433333333333341000",
+    "0000133444444443310000",
+    "0000143411111143410000",
+    "0000014100000014100000",
+    "0000001000000001000000"
+)
+
+
+private val start = ColoringDrawing(
+    id           = "star",
+    title        = "Estrella",
+    category     = ColoringCategory.OBJECTS,
+    thumbnailEmoji = "⭐",
+    palette      = startPalette,
+    regions      = regionsFromGrid(startGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 22,
+    gridHeight   = 21
+)
+
+//13 KIRBYLuna
+
+private val lunakirbyPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF2B2B2B),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFFCD605),
+            label = "Amarillo principal"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFF19937),
+            label = "Naranja"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFFF2BBE2),
+            label = "Rosa claro"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFFFF67B4),
+            label = "Rosa brillante"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFFC62143),
+            label = "Rojo"
+        ),
+        ColoringPaletteColor(
+            number = 7,
+            color = Color(0xFF3E5BA9),
+            label = "Azul"
+        )
+    )
+)
+
+
+private val lunakirbyGrid = listOf(
+    "00000000000001111000000000",
+    "00000000000001223110000000",
+    "00000000000000122221100000",
+    "00000000000111111122310000",
+    "00000000011445511711221000",
+    "00000011144444445177123100",
+    "00000154411444444517712100",
+    "00000154541444444517712310",
+    "00000154444444444451001210",
+    "00000154414411444451001210",
+    "00011144444441444451777131",
+    "00166154444544444451777121",
+    "11166615444454444451770121",
+    "12166611144444444511000121",
+    "12216166614444444410001321",
+    "13221166661441444417771221",
+    "01222116666151544510712231",
+    "01222221666111155170122231",
+    "01322222111223311771322210",
+    "00122222222222222111222310",
+    "00132222222222221000122100",
+    "00113222222222221000123100",
+    "00001222222222221000121000",
+    "00001322222222222111210000",
+    "00000113222222222222100000",
+    "00000001132222223311000000",
+    "00000000011111111100000000"
+)
+
+
+private val lunaKirby = ColoringDrawing(
+    id           = "lunaKirby",
+    title        = "Kirby",
+    category     = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "🌛",
+    palette      = lunakirbyPalette,
+    regions      = regionsFromGrid(lunakirbyGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 26,
+    gridHeight   = 27
+)
+
+
+//Dibujo 13 Mario
+
+private val marioPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF000000),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFFA0003),
+            label = "Rojo"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFF823C0A),
+            label = "Marrón"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFFF7CCAD),
+            label = "Piel"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFF4472C8),
+            label = "Azul"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFFFFFF00),
+            label = "Amarillo"
+        )
+    )
+)
+
+private val marioGrid = listOf(
+    "000222220000",
+    "002222222220",
+    "003334414000",
+    "034344414440",
+    "034334441444",
+    "003444411110",
+    "000444444000",
+    "002252252200",
+    "022252252220",
+    "222255552222",
+    "442565565244",
+    "444555555444",
+    "445555555544",
+    "005550055500",
+    "033300003330",
+    "333300003333"
+)
+
+private val MarioBross = ColoringDrawing(
+    id = "MarioBross",
+    title = "Mario bros",
+    category = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "👾",
+    palette = marioPalette,
+    regions = regionsFromGrid(marioGrid),
+    renderMode = ColoringRenderMode.PIXEL_GRID,
+    gridWidth = 12,
+    gridHeight = 16
+)
+
+//14 Perri
+private val perriPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF000000),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFF06998E),
+            label = "Verde azulado cuerpo"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFF9D461),
+            label = "Amarillo naranja pico y patas"
+        )
+    )
+)
+
+private val perriGrid = listOf(
+    "0000000000000000000000000000000",
+    "0000000000000000000000110000000",
+    "0000000000000000000001210000000",
+    "0000000000000111111112211000000",
+    "0000000001111222222222221100000",
+    "0000000012222222222222222210000",
+    "0000000122221111222222222210000",
+    "0000000122111000122222221111100",
+    "0000000122111110012222210111110",
+    "0000000121101111001222210101110",
+    "0000001221111111001222210011110",
+    "0000001221011110012222221001100",
+    "0000001222100000122212221111000",
+    "0000001222211111222131111000000",
+    "0000001222222222222333333100000",
+    "0000001222222222223311111100000",
+    "0000001222222222221331222100000",
+    "0000001222222222222112222100000",
+    "0000001222222222222222221100000",
+    "0000001222222222222222221000000",
+    "0000001222222222222222221000000",
+    "0001111222222222222222221000000",
+    "0013331222222222222222221000000",
+    "0133331212122222222222221000000",
+    "0133331122122222222222221000000",
+    "0133331121222222222222221000000",
+    "0133331111222222222222221000000",
+    "0133331222222222222222221000000",
+    "0013331222222222222222221000100",
+    "0001333122222222222222222101310",
+    "0000133122222222111222222213310",
+    "0000013122222222133122222223310",
+    "0000001112222222133111111111100",
+    "0000000122222222213100000000000",
+    "0000000011111111111000000000000",
+    "0000000000000000000000000000000"
+)
+
+private val perri = ColoringDrawing(
+    id = "Perri",
+    title = "Perri",
+    category = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "🧐",
+    palette = perriPalette,
+    regions = regionsFromGrid(perriGrid),
+    renderMode = ColoringRenderMode.PIXEL_GRID,
+    gridWidth = 31,
+    gridHeight = 36
+)
+
+//14 pilup
+
+private val plipupPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF0C0C0E),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFF1B70CB),
+            label = "Azul oscuro cabeza"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFF87D2EF),
+            label = "Celeste cuerpo"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFFFDBF2C),
+            label = "Amarillo pico y patas"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFFFEA024),
+            label = "Naranja pico"
+        )
+    )
+)
+
+private val plipupGrid = listOf(
+    "00000000000000000000",
+    "00000001111110000000",
+    "00000112222221100000",
+    "00001222222222210000",
+    "00012222222222221000",
+    "00012002222220021000",
+    "00010000222200001000",
+    "00010010333301001000",
+    "00010010344301001000",
+    "00010000444400001000",
+    "00001000055000010000",
+    "00011120000002111000",
+    "00133122222222133100",
+    "00133311133111333100",
+    "00011330033003311000",
+    "00001330033003310000",
+    "00001333333333310000",
+    "00000133333333100000",
+    "00001444111144410000",
+    "00001111100111110000"
+)
+
+
+private val plipup = ColoringDrawing(
+    id = "plipup",
+    title = "plipup",
+    category = ColoringCategory.ANIMALS,
+    thumbnailEmoji = "🐧",
+    palette = plipupPalette,
+    regions = regionsFromGrid(plipupGrid),
+    renderMode = ColoringRenderMode.PIXEL_GRID,
+    gridWidth = 20,
+    gridHeight = 20
+)
 
 // ── Catálogo completo ───────────────────────────────────────────────────────
 val coloringCatalog: List<ColoringDrawing> = listOf(
@@ -771,6 +1127,11 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     spiderman,
     batman,
     sunflower,
+    start,
+    lunaKirby,
+    MarioBross,
+    perri,
+    plipup
     // Próximos dibujos se agregan aquí, uno por línea.
 )
 

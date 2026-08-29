@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import com.example.trazoatrazo.data.SoundPreferences
 import kotlinx.coroutines.delay
@@ -37,6 +38,10 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun soundClick(delayMs: Long = 100, block: () -> Unit): () -> Unit {
+    // Si estamos en modo de inspección (Preview), no inicializar SoundManager ni SoundPreferences
+    // para evitar errores de renderizado (NoClassDefFoundError: SoundPool$Builder).
+    if (LocalInspectionMode.current) return block
+
     val context = LocalContext.current
     val view = LocalView.current
     val soundManager = SoundManager.getInstance(context)

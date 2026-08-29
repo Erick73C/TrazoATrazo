@@ -35,6 +35,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trazoatrazo.audio.clickWithSound
@@ -159,11 +162,35 @@ fun ColoringEditorScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     var lastActedRegionId by remember { mutableStateOf<Int?>(null) }
+                    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+
+                    // Cache de Paths para modo VECTOR
+                    val vectorPaths = remember(drawing, canvasSize) {
+                        if (drawing.renderMode == ColoringRenderMode.VECTOR && canvasSize != IntSize.Zero) {
+                            drawing.regions.associate { region ->
+                                val path = Path().apply {
+                                    region.outline.forEachIndexed { i, p ->
+                                        val x = p.x * canvasSize.width
+                                        val y = p.y * canvasSize.height
+                                        if (i == 0) moveTo(x, y) else lineTo(x, y)
+                                    }
+                                    close()
+                                }
+                                region.id to path
+                            }
+                        } else emptyMap()
+                    }
+
+                    // Cache de medidas de texto para evitar .measure() en el loop de dibujado
+                    val textLayoutCache = remember(state.showNumbers, canvasSize, drawing.renderMode) {
+                        mutableMapOf<Int, TextLayoutResult>()
+                    }
 
                     Canvas(
                         modifier = Modifier
                             .fillMaxSize()
                             .offsetX(shakeOffset.value)
+                            .onSizeChanged { canvasSize = it }
                             .pointerInput(drawing.id) {
                                 awaitEachGesture {
                                     lastActedRegionId = null
@@ -175,9 +202,6 @@ fun ColoringEditorScreen(
                                         viewModel.onRegionTapped(firstHit)
                                     }
 
-                                    // Arrastre solo tiene sentido en modo PIXEL_GRID —
-                                    // en VECTOR las regiones son polígonos irregulares
-                                    // y "pintar de pasada" se sentiría impreciso/errático.
                                     if (drawing.renderMode == ColoringRenderMode.PIXEL_GRID) {
                                         while (true) {
                                             val event = awaitPointerEvent()
@@ -196,9 +220,12 @@ fun ColoringEditorScreen(
                                 }
                             }
                     ) {
+                        if (canvasSize == IntSize.Zero) return@Canvas
+
                         when (drawing.renderMode) {
                             ColoringRenderMode.VECTOR -> drawVectorRegions(
                                 regions        = drawing.regions,
+                                paths          = vectorPaths,
                                 paletteColorOf = { drawing.palette.colorFor(it) },
                                 coloredIds     = state.progress.coloredRegionIds,
                                 showNumbers    = state.showNumbers,
@@ -208,7 +235,8 @@ fun ColoringEditorScreen(
                                 flashRegionId  = flashRegionId,
                                 flashIsCorrect = flashIsCorrect,
                                 flashAlpha     = flashAlpha.value,
-                                textMeasurer   = textMeasurer
+                                textMeasurer   = textMeasurer,
+                                layoutCache    = textLayoutCache
                             )
                             ColoringRenderMode.PIXEL_GRID -> drawPixelGridRegions(
                                 regions        = drawing.regions,
@@ -223,7 +251,8 @@ fun ColoringEditorScreen(
                                 flashRegionId  = flashRegionId,
                                 flashIsCorrect = flashIsCorrect,
                                 flashAlpha     = flashAlpha.value,
-                                textMeasurer   = textMeasurer
+                                textMeasurer   = textMeasurer,
+                                layoutCache    = textLayoutCache
                             )
                         }
                     }
@@ -309,6 +338,7 @@ private fun hitRegionId(
 // ── Dibujado modo VECTOR (polígonos) ───────────────────────────────────────
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorRegions(
     regions:        List<ColoringRegion>,
+    paths:          Map<Int, Path>,
     paletteColorOf: (Int) -> Color?,
     coloredIds:     Set<Int>,
     showNumbers:    Boolean,
@@ -318,20 +348,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorRegions(
     flashRegionId:  Int?,
     flashIsCorrect: Boolean,
     flashAlpha:     Float,
-    textMeasurer:   androidx.compose.ui.text.TextMeasurer
+    textMeasurer:   androidx.compose.ui.text.TextMeasurer,
+    layoutCache:    MutableMap<Int, TextLayoutResult>
 ) {
     regions.forEach { region ->
+        val path = paths[region.id] ?: return@forEach
         val isColored = region.id in coloredIds
         val regionColor = paletteColorOf(region.correctColorNumber) ?: UncoloredFill
-
-        val path = Path().apply {
-            region.outline.forEachIndexed { i, p ->
-                val x = p.x * size.width
-                val y = p.y * size.height
-                if (i == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            close()
-        }
 
         drawPath(path = path, color = if (isColored) regionColor else UncoloredFill)
 
@@ -349,7 +372,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawVectorRegions(
         if (showNumbers && !isColored) {
             val labelX = region.labelPosition.x * size.width
             val labelY = region.labelPosition.y * size.height
-            drawRegionNumber(textMeasurer, region.correctColorNumber, labelX, labelY, fontSize = 15.sp)
+            drawRegionNumber(textMeasurer, region.correctColorNumber, labelX, labelY, fontSize = 15.sp, layoutCache)
         }
     }
 }
@@ -368,10 +391,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegion
     flashRegionId:  Int?,
     flashIsCorrect: Boolean,
     flashAlpha:     Float,
-    textMeasurer:   androidx.compose.ui.text.TextMeasurer
+    textMeasurer:   androidx.compose.ui.text.TextMeasurer,
+    layoutCache:    MutableMap<Int, TextLayoutResult>
 ) {
     val cellW = size.width / gridWidth
     val cellH = size.height / gridHeight
+
+    // 1. Fondo base (opcional: podrías dibujar un rect grande, pero aquí hay celdas vacías id=0)
+    // Para optimizar, podríamos agrupar por color, pero al ser interactivo es complejo.
 
     regions.forEach { region ->
         val isColored = region.id in coloredIds
@@ -411,7 +438,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegion
                 number       = region.correctColorNumber,
                 centerX      = left + cellW / 2f,
                 centerY      = top + cellH / 2f,
-                fontSize     = (cellH.coerceAtMost(cellW) * 0.42f).toSp()
+                fontSize     = (cellH.coerceAtMost(cellW) * 0.42f).toSp(),
+                layoutCache  = layoutCache
             )
         }
     }
@@ -433,16 +461,20 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRegionNumber(
     number:       Int,
     centerX:      Float,
     centerY:      Float,
-    fontSize:     androidx.compose.ui.unit.TextUnit
+    fontSize:     androidx.compose.ui.unit.TextUnit,
+    layoutCache:  MutableMap<Int, TextLayoutResult>
 ) {
-    val layout = textMeasurer.measure(
-        text  = number.toString(),
-        style = TextStyle(
-            fontSize   = fontSize,
-            fontWeight = FontWeight.Bold,
-            color      = NumberTextColor
+    // Intentar obtener del cache para evitar el .measure() que es costoso
+    val layout = layoutCache.getOrPut(number) {
+        textMeasurer.measure(
+            text  = number.toString(),
+            style = TextStyle(
+                fontSize   = fontSize,
+                fontWeight = FontWeight.Bold,
+                color      = NumberTextColor
+            )
         )
-    )
+    }
     drawText(
         textLayoutResult = layout,
         topLeft = Offset(
