@@ -56,6 +56,9 @@ fun themeColorSchemeFor(theme: AppTheme): ThemeColorScheme = when (theme) {
     AppTheme.NEON_GALAXY   -> neonGalaxyScheme
     AppTheme.SPACE_MINT    -> spaceMintScheme
     AppTheme.VOLCANO       -> volcanoScheme
+    AppTheme.MIDNIGHT_PURPLE -> midnightPurplePurpleScheme
+    AppTheme.LIME_CYBER     -> limeCyberScheme
+    AppTheme.FROST_LAVENDER -> frostLavenderScheme
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -320,32 +323,6 @@ val winterSnowScheme = ThemeColorScheme(
     winterAccent   = Color(0xFF3B82F6)
 )
 
-// ── 13. NOCHE DE ORO (Black/Gold) ──────────────────────────────────────────────
-val goldenNightScheme = ThemeColorScheme(
-    appTheme = AppTheme.GOLDEN_NIGHT,
-    vacio        = Color(0xFF050505),
-    sombra       = Color(0xFF0A0A0A),
-    dominio      = Color(0xFF141414),
-    maldicion    = Color(0xFFD4A017),
-    tecnica      = Color(0xFFFFD700),
-    kiEspiritual = Color(0xFFF5E6C8),
-    expansion    = Color(0xFF1A1A1A),
-    eco          = Color(0xFF9A7A30),
-    sukuna       = Color(0xFFB91C1C),
-    reversa      = Color(0xFFF5E6C8),
-    reversaSuave = Color(0xFFD4A017),
-    flowersBg      = Color(0xFF0D0D0D),
-    flowersAccent  = Color(0xFFD4A017),
-    cartoonsBg     = Color(0xFF0A0A0A),
-    cartoonsAccent = Color(0xFFFFD700),
-    animalsBg      = Color(0xFF050505),
-    animalsAccent  = Color(0xFFF5E6C8),
-    springBg       = Color(0xFF0D0D0D),
-    springAccent   = Color(0xFFD4A017),
-    winterBg       = Color(0xFF0A101A),
-    winterAccent   = Color(0xFF3B82F6)
-)
-
 // ── 11. VALENTINE (Pink/Soft) ──────────────────────────────────────────────────
 val valentineScheme = ThemeColorScheme(
     appTheme = AppTheme.VALENTINE,
@@ -395,6 +372,32 @@ val cyberpunkScheme = ThemeColorScheme(
     springBg       = Color(0xFF05150A),
     springAccent   = Color(0xFF00FF41),
     winterBg       = Color(0xFF050B14),
+    winterAccent   = Color(0xFF3B82F6)
+)
+
+// ── 13. NOCHE DE ORO (Black/Gold) ──────────────────────────────────────────────
+val goldenNightScheme = ThemeColorScheme(
+    appTheme = AppTheme.GOLDEN_NIGHT,
+    vacio        = Color(0xFF050505),
+    sombra       = Color(0xFF0A0A0A),
+    dominio      = Color(0xFF141414),
+    maldicion    = Color(0xFFD4A017),
+    tecnica      = Color(0xFFFFD700),
+    kiEspiritual = Color(0xFFF5E6C8),
+    expansion    = Color(0xFF1A1A1A),
+    eco          = Color(0xFF9A7A30),
+    sukuna       = Color(0xFFB91C1C),
+    reversa      = Color(0xFFF5E6C8),
+    reversaSuave = Color(0xFFD4A017),
+    flowersBg      = Color(0xFF0D0D0D),
+    flowersAccent  = Color(0xFFD4A017),
+    cartoonsBg     = Color(0xFF0A0A0A),
+    cartoonsAccent = Color(0xFFFFD700),
+    animalsBg      = Color(0xFF050505),
+    animalsAccent  = Color(0xFFF5E6C8),
+    springBg       = Color(0xFF0D0D0D),
+    springAccent   = Color(0xFFD4A017),
+    winterBg       = Color(0xFF0A101A),
     winterAccent   = Color(0xFF3B82F6)
 )
 
@@ -551,5 +554,83 @@ val volcanoScheme = ThemeColorScheme(
     springBg       = Color(0xFF1A2E05),
     springAccent   = Color(0xFF65A30D),
     winterBg       = Color(0xFF0F172A),
+    winterAccent   = Color(0xFF0EA5E9)
+)
+
+// ── 20. PÚRPURA PROFUNDO ──────────────────────────────────────────────────────
+val midnightPurplePurpleScheme = ThemeColorScheme(
+    appTheme = AppTheme.MIDNIGHT_PURPLE,
+    vacio        = Color(0xFF0A0510),
+    sombra       = Color(0xFF150A20),
+    dominio      = Color(0xFF201030),
+    maldicion    = Color(0xFF7E22CE),
+    tecnica      = Color(0xFF9333EA),
+    kiEspiritual = Color(0xFFD8B4FE),
+    expansion    = Color(0xFF2D1B4B),
+    eco          = Color(0xFF6B21A8),
+    sukuna       = Color(0xFFBE123C),
+    reversa      = Color(0xFFF3E8FF),
+    reversaSuave = Color(0xFFA855F7),
+    flowersBg      = Color(0xFF1E1B4B),
+    flowersAccent  = Color(0xFF9333EA),
+    cartoonsBg     = Color(0xFF1A1A10),
+    cartoonsAccent = Color(0xFFD97706),
+    animalsBg      = Color(0xFF0F1A12),
+    animalsAccent  = Color(0xFF16A34A),
+    springBg       = Color(0xFF0F1A12),
+    springAccent   = Color(0xFF22C55E),
+    winterBg       = Color(0xFF0F1625),
+    winterAccent   = Color(0xFF3B82F6)
+)
+
+// ── 21. LIMA CÍBER ────────────────────────────────────────────────────────────
+val limeCyberScheme = ThemeColorScheme(
+    appTheme = AppTheme.LIME_CYBER,
+    vacio        = Color(0xFF000000),
+    sombra       = Color(0xFF050505),
+    dominio      = Color(0xFF0A0A0A),
+    maldicion    = Color(0xFF84CC16),
+    tecnica      = Color(0xFFA3E635),
+    kiEspiritual = Color(0xFFD9F99D),
+    expansion    = Color(0xFF1A1A1A),
+    eco          = Color(0xFF4D7C0F),
+    sukuna       = Color(0xFFFF0055),
+    reversa      = Color(0xFFECFCCB),
+    reversaSuave = Color(0xFFA3E635),
+    flowersBg      = Color(0xFF0A0A0A),
+    flowersAccent  = Color(0xFF84CC16),
+    cartoonsBg     = Color(0xFF050505),
+    cartoonsAccent = Color(0xFFA3E635),
+    animalsBg      = Color(0xFF0A0A0A),
+    animalsAccent  = Color(0xFFD9F99D),
+    springBg       = Color(0xFF05150A),
+    springAccent   = Color(0xFF00FF41),
+    winterBg       = Color(0xFF050B14),
+    winterAccent   = Color(0xFF3B82F6)
+)
+
+// ── 22. LAVANDA GÉLIDA ────────────────────────────────────────────────────────
+val frostLavenderScheme = ThemeColorScheme(
+    appTheme = AppTheme.FROST_LAVENDER,
+    vacio        = Color(0xFFF5F3FF),
+    sombra       = Color(0xFFEDE9FE),
+    dominio      = Color(0xFFDDD6FE),
+    maldicion    = Color(0xFF7C3AED),
+    tecnica      = Color(0xFF8B5CF6),
+    kiEspiritual = Color(0xFFC4B5FD),
+    expansion    = Color(0xFFEDE9FE),
+    eco          = Color(0xFF6D28D9),
+    sukuna       = Color(0xFFEF4444),
+    reversa      = Color(0xFF2E1065),
+    reversaSuave = Color(0xFF5B21B6),
+    flowersBg      = Color(0xFFF5F3FF),
+    flowersAccent  = Color(0xFF8B5CF6),
+    cartoonsBg     = Color(0xFFF5F3FF),
+    cartoonsAccent = Color(0xFFC4B5FD),
+    animalsBg      = Color(0xFFEDE9FE),
+    animalsAccent  = Color(0xFF7C3AED),
+    springBg       = Color(0xFFF0FDF4),
+    springAccent   = Color(0xFF22C55E),
+    winterBg       = Color(0xFFF0F9FF),
     winterAccent   = Color(0xFF0EA5E9)
 )

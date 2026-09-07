@@ -55,6 +55,9 @@ fun specialParticleTypeFor(theme: AppTheme): SpecialParticleType = when (theme) 
     AppTheme.NEON_GALAXY   -> SpecialParticleType.SPARKLE
     AppTheme.SPACE_MINT    -> SpecialParticleType.BUBBLE
     AppTheme.VOLCANO       -> SpecialParticleType.EMBER
+    AppTheme.MIDNIGHT_PURPLE -> SpecialParticleType.FIREFLY
+    AppTheme.LIME_CYBER     -> SpecialParticleType.SQUARE_DOT
+    AppTheme.FROST_LAVENDER -> SpecialParticleType.PETAL
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

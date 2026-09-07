@@ -6,10 +6,22 @@ import androidx.compose.ui.graphics.Color
 import com.example.trazoatrazo.utils.luminance
 import androidx.lifecycle.ViewModel
 import com.example.trazoatrazo.domain.model.SpecialEvent
+import com.example.trazoatrazo.navigation.Routes
+import com.example.trazoatrazo.ui.theme.AppColors
+import com.example.trazoatrazo.utils.EventDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+
+// ── Modelos de Datos para la UI ───────────────────────────────────────────────
+@Immutable
+data class TabInfo(
+    val categoryId:  String,
+    val emoji:       String,
+    val label:       String,
+    val accentColor: Color
+)
 
 // ── Constantes de archivo (inmutables, fuera del ViewModel) ───────────────────
 // List<Color> normal sería inestable para Compose dentro del ViewModel.
@@ -57,7 +69,11 @@ val messageColors = listOf(
 @Immutable
 data class HomeUiState(
     val welcomeMessage: String,
-    val colorIndex:     Int = 0
+    val colorIndex:     Int = 0,
+    val activeEvent:    SpecialEvent? = null,
+    val tabs:           List<TabInfo> = emptyList(),
+    val showEventInfo:  Boolean = false,
+    val unlockBannerMessage: String? = null
 )
 
 // ── ViewModel ─────────────────────────────────────────────────────────────────
@@ -180,6 +196,10 @@ class HomeViewModel : ViewModel() {
             "😱 Algunos de los dibujos son referencia a algo que te regale o hice para ti",
             "😞 Se les extraña :|",
             "🖌️ Si vas al apartado de ´mis creaciones´ podras crear tus propios dibujos ",
+            "🖍️ Si vas al apartado de ´colorear´ podras pintar un monton de dibujos diferentes",
+            "👑 Todos los dibujos que puedes colorear, son cosas que te pueden gustar",
+
+
 
 
 
@@ -190,9 +210,40 @@ class HomeViewModel : ViewModel() {
 
 
     private val _uiState = MutableStateFlow(
-        HomeUiState(welcomeMessage = MESSAGES.random())
+        HomeUiState(
+            welcomeMessage = MESSAGES.random(),
+            tabs = listOf(
+                TabInfo(Routes.Category.FLOWERS,  "🌸", "Flores",    AppColors.FlowersAccent),
+                TabInfo(Routes.Category.CARTOONS, "🎭", "Cartoons",  AppColors.CartoonsAccent),
+                TabInfo(Routes.Category.ANIMALS,  "🐾", "Animales",  AppColors.AnimalsAccent),
+                TabInfo(Routes.Category.SPRING,   "🌱", "Primavera", AppColors.SpringAccent),
+                TabInfo(Routes.Category.WINTER,   "❄️", "Invierno",  AppColors.WinterAccent),
+                TabInfo(Routes.Category.SPECIAL,  "⭐", "Especial",  Color(0xFF9333EA)),
+                TabInfo(Routes.Category.GALLERY,  "📷", "Galería",   Color(0xFFF06292)),
+            )
+        )
     )
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    init {
+        val event = EventDetector.activeEventToday()
+        _uiState.update { it.copy(activeEvent = event) }
+        refreshWelcomeMessageForEvent(event)
+    }
+
+    /**
+     * Muestra u oculta la información del evento especial.
+     */
+    fun toggleEventInfo(show: Boolean) {
+        _uiState.update { it.copy(showEventInfo = show) }
+    }
+
+    /**
+     * Establece un mensaje de banner para desbloqueos.
+     */
+    fun setUnlockBanner(message: String?) {
+        _uiState.update { it.copy(unlockBannerMessage = message) }
+    }
 
     /**
      * Cambia el mensaje de bienvenida y avanza el color al tocar la tarjeta.
@@ -207,22 +258,23 @@ class HomeViewModel : ViewModel() {
      *                      de la fecha sin garantizar que siempre salga uno.
      */
     fun onMessageTap(background: Color, activeEvent: SpecialEvent? = null) {
+        val event = activeEvent
         _uiState.update { current ->
             val isDarkBg = background.luminance() <= 0.45f
 
             // 1. Optimización de contraste: buscar siguiente índice válido
             var nextIdx = (current.colorIndex + 1) % messageColors.size
-            for (i in messageColors.indices) {
+            repeat(messageColors.size) {
                 val candidate = messageColors[nextIdx]
                 val candLum = candidate.luminance()
                 val isGoodContrast = if (isDarkBg) candLum > 0.42f else candLum < 0.58f
 
-                if (isGoodContrast) break
+                if (isGoodContrast) return@repeat
                 nextIdx = (nextIdx + 1) % messageColors.size
             }
 
             // Ahora se sortea desde messagesForToday() en vez de MESSAGES directo
-            val candidatePool = messagesForToday(activeEvent)
+            val candidatePool = messagesForToday(event)
             var nextMsg: String
             do {
                 nextMsg = candidatePool.random()
@@ -241,8 +293,7 @@ class HomeViewModel : ViewModel() {
      * fecha, manteniendo la sorpresa del resto del catálogo normal.
      */
     fun messagesForToday(activeEvent: SpecialEvent?): List<String> =
-        if (activeEvent != null) MESSAGES + activeEvent.extraWelcomeMessages
-        else MESSAGES
+        activeEvent?.extraWelcomeMessages?.let { MESSAGES + it } ?: MESSAGES
 
 
     /**
@@ -253,9 +304,9 @@ class HomeViewModel : ViewModel() {
      * día — nunca en cada recomposición.
      */
     fun refreshWelcomeMessageForEvent(activeEvent: SpecialEvent?) {
-        if (activeEvent == null) return
+        val event = activeEvent ?: return
         _uiState.update { current ->
-            current.copy(welcomeMessage = messagesForToday(activeEvent).random())
+            current.copy(welcomeMessage = messagesForToday(event).random())
         }
     }
 }

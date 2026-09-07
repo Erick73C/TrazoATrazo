@@ -1,8 +1,6 @@
 package com.example.trazoatrazo.presentation.home
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -35,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -56,22 +53,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trazoatrazo.R
 import com.example.trazoatrazo.audio.clickWithSound
-import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.data.DrawingItem
 import com.example.trazoatrazo.data.drawingCatalog
+import com.example.trazoatrazo.domain.model.SpecialEvent
 import com.example.trazoatrazo.domain.model.TimeCapsule
 import com.example.trazoatrazo.navigation.Routes
 import com.example.trazoatrazo.ui.components.DrawingCard
 import com.example.trazoatrazo.presentation.gallery.GalleryScreen
-import com.example.trazoatrazo.presentation.home.HomeViewModel
-import com.example.trazoatrazo.presentation.home.messageColors
 import com.example.trazoatrazo.ui.theme.AppColors
 import com.example.trazoatrazo.utils.adaptiveColorFor
 import com.example.trazoatrazo.utils.categoryLabelFor
 import kotlinx.coroutines.launch
 import com.example.trazoatrazo.ui.background.DynamicBackground
 import com.example.trazoatrazo.ui.background.LocalBackgroundConfig
-import com.example.trazoatrazo.presentation.settings.SettingsViewModel
 import com.example.trazoatrazo.ui.components.LockedCapsuleOverlay
 import com.example.trazoatrazo.ui.theme.LocalAppColors
 import com.example.trazoatrazo.ui.theme.LocalAppFont
@@ -80,23 +74,12 @@ import com.example.trazoatrazo.ui.theme.LocalUiTransparency
 import com.example.trazoatrazo.ui.theme.MessageStyle
 import com.example.trazoatrazo.ui.theme.fontFamilyFor
 import com.example.trazoatrazo.utils.CapsuleUtils
-import com.example.trazoatrazo.domain.model.SpecialEvent
 import com.example.trazoatrazo.presentation.usage.AppUsageViewModel
-import com.example.trazoatrazo.ui.components.EventBanner
 import com.example.trazoatrazo.ui.components.EventInfoBox
 import com.example.trazoatrazo.ui.components.UnlockBanner
-import com.example.trazoatrazo.utils.EventDetector
 import com.example.trazoatrazo.utils.NotificationHelper
 import com.example.trazoatrazo.utils.UnlockUtils
-
-@Immutable
-private data class TabInfo(
-    val categoryId:  String,
-    val emoji:       String,
-    val label:       String,
-    val accentColor: Color
-)
-
+import java.util.Random
 
 // HomeScreen
 @Composable
@@ -112,46 +95,26 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val transparency = LocalUiTransparency.current
 
-    val drawingWithSound: (String, String) -> Unit = { cat, id ->
-        onDrawingClick(cat, id)
-    }
-    val settingsWithSound = { onSettingsClick() }
-    val myCreationsWithSound = { onMyCreationsClick() }
-
-    // Evento activo hoy — se calcula una sola vez por composición del Home
-    val activeEvent = remember { EventDetector.activeEventToday() }
-
-    LaunchedEffect(activeEvent) {
-        viewModel.refreshWelcomeMessageForEvent(activeEvent)
-    }
-
-    // Racha de uso: registro de apertura + detección de desbloqueos ────
+    // Racha de uso y notificaciones
     val daysOpenedCount by appUsageViewModel.daysOpenedCount.collectAsStateWithLifecycle()
     val notifiedIds     by appUsageViewModel.notifiedIds.collectAsStateWithLifecycle()
     val lastShownEventId by appUsageViewModel.lastShownEventId.collectAsStateWithLifecycle()
 
-    var showEventInfo by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
-    // Auto-mostrar información del evento una sola vez por cada nuevo evento
-    LaunchedEffect(activeEvent?.id, lastShownEventId) {
-        if (activeEvent != null && activeEvent.id != lastShownEventId) {
-            showEventInfo = true
+    // Eventos
+    LaunchedEffect(uiState.activeEvent?.id, lastShownEventId) {
+        val event = uiState.activeEvent
+        if (event != null && event.id != lastShownEventId) {
+            viewModel.toggleEventInfo(true)
         }
     }
 
-    // Se registra la apertura de hoy una sola vez por sesión.
     LaunchedEffect(Unit) {
         appUsageViewModel.registerAppOpenToday()
     }
 
-    // Mensaje del banner de desbloqueo pendiente de mostrar (null = ninguno)
-    var unlockBannerMessage by remember { mutableStateOf<String?>(null) }
-
-    // Cada vez que cambia la racha, revisa si algo cruzó su umbral y aún
-    // no fue notificado. Solo muestra UN banner a la vez (el primero que
-    // encuentre) — si hubiera varios pendientes, los siguientes aparecerán
-    // en la próxima recomposición de daysOpenedCount.
-    val context = androidx.compose.ui.platform.LocalContext.current
+    // Desbloqueos
     LaunchedEffect(daysOpenedCount, notifiedIds) {
         val unlockedNow = UnlockUtils.currentlyUnlockedDrawingIds(daysOpenedCount)
         val pendingId = unlockedNow.firstOrNull { it !in notifiedIds }
@@ -159,17 +122,13 @@ fun HomeScreen(
             val requirement = UnlockUtils.findRequirementFor(pendingId)
             val drawingTitle = drawingCatalog.values.flatten().find { it.id == pendingId }?.title ?: "Nuevo dibujo"
             
-            unlockBannerMessage = requirement?.unlockedMessage
-                ?: "🌻 Nuevo recuerdo desbloqueado"
-            
-            // Notificación Push
+            viewModel.setUnlockBanner(requirement?.unlockedMessage ?: "🌻 Nuevo recuerdo desbloqueado")
             NotificationHelper.showUnlockNotification(context, drawingTitle)
-            
             appUsageViewModel.markAsNotified(pendingId)
         }
     }
 
-    // Detección de desbloqueo por Cápsula del Tiempo
+    // Cápsulas
     LaunchedEffect(Unit, notifiedIds) {
         drawingCatalog.values.flatten().forEach { drawing ->
             if (drawing.capsuleId != null && !CapsuleUtils.isCapsuleLocked(drawing.id)) {
@@ -181,25 +140,7 @@ fun HomeScreen(
         }
     }
 
-    val homeTabs = remember(
-        AppColors.FlowersAccent,
-        AppColors.CartoonsAccent,
-        AppColors.AnimalsAccent,
-        AppColors.SpringAccent,
-        AppColors.WinterAccent
-    ) {
-        listOf(
-            TabInfo(Routes.Category.FLOWERS,  "🌸", "Flores",    AppColors.FlowersAccent),
-            TabInfo(Routes.Category.CARTOONS, "🎭", "Cartoons",  AppColors.CartoonsAccent),
-            TabInfo(Routes.Category.ANIMALS,  "🐾", "Animales",  AppColors.AnimalsAccent),
-            TabInfo(Routes.Category.SPRING,   "🌱", "Primavera", AppColors.SpringAccent),
-            TabInfo(Routes.Category.WINTER,   "❄️", "Invierno",  AppColors.WinterAccent),
-            TabInfo(Routes.Category.SPECIAL,  "⭐", "Especial",  Color(0xFF9333EA)),
-            TabInfo(Routes.Category.GALLERY,  "📷", "Galería",   Color(0xFFF06292)),
-        )
-    }
-
-    // ── Animaciones de entrada ────────────────────────────────────────────────
+    // Animaciones
     val headerAnim  = remember { Animatable(0f) }
     val welcomeAnim = remember { Animatable(0f) }
     val tabsAnim    = remember { Animatable(0f) }
@@ -210,87 +151,72 @@ fun HomeScreen(
         tabsAnim.animateTo(   1f, tween(450, easing = EaseOutCubic))
     }
 
-    val pagerState     = rememberPagerState(pageCount = { homeTabs.size })
+    val pagerState     = rememberPagerState(pageCount = { uiState.tabs.size })
     val coroutineScope = rememberCoroutineScope()
-
-    val headerAnimProvider  = remember { { headerAnim.value } }
-    val welcomeAnimProvider = remember { { welcomeAnim.value } }
-    val tabsAnimProvider    = remember { { tabsAnim.value } }
-
     var showCategories by rememberSaveable { mutableStateOf(false) }
 
     DynamicBackground(
         theme   = LocalAppColors.current.appTheme,
         config  = LocalBackgroundConfig.current,
         bgColor = AppColors.Vacio,
-        eventOverride = activeEvent
+        eventOverride = uiState.activeEvent
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-
-            // ── HEADER ────────────────────────────────────────────────────────
             HomeHeader(
-                animValueProvider = headerAnimProvider,
-                activeEvent       = activeEvent,
+                animValueProvider = { headerAnim.value },
+                activeEvent       = uiState.activeEvent,
                 streakCount       = daysOpenedCount,
-                onSettingsClick   = settingsWithSound,
-                onEventClick       = { showEventInfo = true },
+                onSettingsClick   = onSettingsClick,
+                onEventClick       = { viewModel.toggleEventInfo(true) },
                 transparency      = transparency
             )
 
-            // ── Banner de desbloqueo (independiente del de evento) ───────
-            unlockBannerMessage?.let { message ->
+            uiState.unlockBannerMessage?.let { message ->
                 UnlockBanner(
                     message     = message,
-                    onDismissed = { unlockBannerMessage = null }
+                    onDismissed = { viewModel.setUnlockBanner(null) }
                 )
             }
 
-            // ── DIVIDER ───────────────────────────────────────────────────────
+            // Divider sutil reactivo
+            Spacer(Modifier.height(8.dp))
             HorizontalDivider(
-                thickness = 1.dp,
-                color     = AppColors.Maldicion.copy(alpha = 0.35f)
+                thickness = 0.5.dp,
+                color = LocalAppColors.current.reversa.copy(alpha = 0.1f),
+                modifier = Modifier.padding(horizontal = 20.dp)
             )
-
-            // ── WELCOME + ENVELOPE ────────────────────────────────────────────
-            val currentMessageColor = remember(uiState.colorIndex) {
-                messageColors[uiState.colorIndex]
-                    .adaptiveColorFor(AppColors.Sombra)
-            }
+            Spacer(Modifier.height(16.dp))
 
             WelcomeSection(
                 message           = uiState.welcomeMessage,
-                messageColor      = currentMessageColor,
-                animValueProvider = welcomeAnimProvider,
-                onMessageTap      = { viewModel.onMessageTap(AppColors.Sombra, activeEvent) },
-                onEnvelopeTap     = { onLetterClick() },
+                animValueProvider = { welcomeAnim.value },
+                onMessageTap      = { viewModel.onMessageTap(AppColors.Sombra, uiState.activeEvent) },
+                onEnvelopeTap     = onLetterClick,
                 transparency      = transparency
             )
 
-            // ── MAIN CONTENT ─────────────────────────────────────────────────
-            AnimatedContent<Boolean>(
+            AnimatedContent(
                 targetState = showCategories,
                 transitionSpec = {
-                    (fadeIn(animationSpec = tween(400)) + scaleIn(initialScale = 0.92f)) togetherWith
-                    (fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.92f))
+                    (fadeIn(tween(400)) + scaleIn(initialScale = 0.92f)) togetherWith
+                    (fadeOut(tween(300)) + scaleOut(targetScale = 0.92f))
                 },
                 label = "home_content_transition"
-            ) { targetShowCategories: Boolean ->
+            ) { targetShowCategories ->
                 if (!targetShowCategories) {
                     HomeMenu(
-                        animValueProvider = tabsAnimProvider,
-                        onMyCreationsClick = myCreationsWithSound,
+                        animValueProvider = { tabsAnim.value },
+                        onMyCreationsClick = onMyCreationsClick,
                         onDrawingsClick = { showCategories = true },
-                        onColoringClick     = onColoringClick,
-                        onGardenClick = { /* Próximamente */ },
-                        onCollectiblesClick = { /* Próximamente */ },
+                        onColoringClick = onColoringClick,
+                        onGardenClick = {},
+                        onCollectiblesClick = {},
                         transparency = transparency
                     )
                 } else {
                     Column(modifier = Modifier.fillMaxSize()) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -299,20 +225,15 @@ fun HomeScreen(
                                 onClick = { showCategories = false },
                                 transparency = transparency
                             )
-                            Text(
-                                text = "Categorías de Dibujo",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = AppColors.Reversa
-                            )
+                            Text("Categorías de Dibujo", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = LocalAppColors.current.reversa)
                         }
 
                         CategoryTabRow(
-                            tabs = homeTabs,
+                            tabs = uiState.tabs,
                             selectedIndex = pagerState.currentPage,
-                            animValueProvider = tabsAnimProvider,
+                            animValueProvider = { tabsAnim.value },
                             transparency = transparency,
-                            onTabClick = { index: Int ->
+                            onTabClick = { index ->
                                 coroutineScope.launch { pagerState.animateScrollToPage(index) }
                             }
                         )
@@ -320,20 +241,18 @@ fun HomeScreen(
                         HorizontalPager(
                             state = pagerState,
                             modifier = Modifier.weight(1f),
-                            beyondViewportPageCount = 0,
-                            key = { page: Int -> page }
-                        ) { page: Int ->
-                            val tab = homeTabs[page]
-                            when (tab.categoryId) {
-                                Routes.Category.GALLERY ->
-                                    GalleryScreen()
-                                else ->
-                                    DrawingsPage(
-                                        categoryId = tab.categoryId,
-                                        activeEvent = activeEvent,
-                                        daysOpenedCount = daysOpenedCount,
-                                        onDrawingClick = drawingWithSound
-                                    )
+                            key = { page -> page }
+                        ) { page ->
+                            val tab = uiState.tabs[page]
+                            if (tab.categoryId == Routes.Category.GALLERY) {
+                                GalleryScreen()
+                            } else {
+                                DrawingsPage(
+                                    categoryId = tab.categoryId,
+                                    activeEvent = uiState.activeEvent,
+                                    daysOpenedCount = daysOpenedCount,
+                                    onDrawingClick = onDrawingClick
+                                )
                             }
                         }
                     }
@@ -341,19 +260,21 @@ fun HomeScreen(
             }
         }
 
-        if (showEventInfo && activeEvent != null) {
+        val currentEvent = uiState.activeEvent
+        if (uiState.showEventInfo && currentEvent != null) {
             EventInfoBox(
-                event     = activeEvent,
+                event     = currentEvent,
                 onDismiss = {
-                    showEventInfo = false
-                    appUsageViewModel.markEventAsShown(activeEvent.id)
+                    viewModel.toggleEventInfo(false)
+                    appUsageViewModel.markEventAsShown(currentEvent.id)
                 }
             )
         }
     }
 }
 
-//HEADER
+// ── COMPONENTES PRIVADOS ──────────────────────────────────────────────────────
+
 @Composable
 private fun HomeHeader(
     animValueProvider: () -> Float,
@@ -363,6 +284,8 @@ private fun HomeHeader(
     onEventClick:      () -> Unit,
     transparency:      Float
 ) {
+    val appColors = LocalAppColors.current
+    
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -375,100 +298,93 @@ private fun HomeHeader(
     ) {
         Row(
             verticalAlignment     = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             modifier              = Modifier.fillMaxWidth()
         ) {
-            // Logo box
+            // Logo box reactivo
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(
-                                AppColors.Maldicion.copy(alpha = (0.5f * (1f - transparency)).coerceIn(0f, 1f)),
-                                AppColors.Expansion.copy(alpha = (0.5f * (1f - transparency)).coerceIn(0f, 1f))
-                            )
+                            colors = listOf(appColors.maldicion, appColors.dominio)
                         )
                     )
                     .drawWithContent {
                         drawContent()
-                        if (transparency > 0f) {
-                            drawRoundRect(
-                                color = AppColors.Maldicion.copy(alpha = 0.3f * transparency),
-                                cornerRadius = CornerRadius(12.dp.toPx()),
-                                style = Stroke(1.2f)
-                            )
-                        }
+                        drawRoundRect(
+                            color = appColors.maldicion.copy(alpha = 0.5f),
+                            cornerRadius = CornerRadius(16.dp.toPx()),
+                            style = Stroke(2.dp.toPx())
+                        )
                     },
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_recuerdos_logo_foreground),
                     contentDescription = null,
-                    modifier = Modifier.size(50.dp)
+                    modifier = Modifier.size(55.dp)
                 )
             }
 
-            // Título y Racha
+            // Título y Racha reactivos
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text       = "Trazo a Trazo",
-                    fontSize   = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color      = AppColors.Reversa
+                    fontSize   = 24.sp,
+                    fontWeight = FontWeight.Black,
+                    color      = appColors.reversa,
+                    letterSpacing = (-0.5).sp
                 )
                 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Píldora de racha
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(AppColors.KiEspiritual.copy(alpha = (0.15f * (1f - transparency)).coerceIn(0f, 1f)))
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(appColors.sombra.copy(alpha = 0.5f))
                             .drawWithContent {
                                 drawContent()
-                                if (transparency > 0f) {
-                                    drawRoundRect(
-                                        color = AppColors.KiEspiritual.copy(alpha = 0.3f * transparency),
-                                        cornerRadius = CornerRadius(6.dp.toPx()),
-                                        style = Stroke(1f)
-                                    )
-                                }
+                                drawRoundRect(
+                                    color = appColors.kiEspiritual.copy(alpha = 0.4f),
+                                    cornerRadius = CornerRadius(20.dp.toPx()),
+                                    style = Stroke(1.dp.toPx())
+                                )
                             }
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                            .padding(horizontal = 10.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "🔥 $streakCount días",
-                            fontSize = 10.sp,
+                            text = "🔥 Racha: $streakCount días",
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = AppColors.KiEspiritual
+                            color = appColors.kiEspiritual
                         )
                     }
 
                     Text(
                         text     = "V 5.0",
-                        fontSize = 10.sp,
-                        color    = AppColors.Eco.copy(alpha = 0.7f)
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color    = appColors.reversaSuave.copy(alpha = 0.6f)
                     )
                 }
             }
 
-            // Botones de acción agrupados
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Botón de evento
-                if (activeEvent != null) {
+            // Botones de acción
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                activeEvent?.let { event ->
                     HeaderActionButton(
-                        content = { Text(activeEvent.bannerEmoji, fontSize = 16.sp) },
+                        content = { Text(event.bannerEmoji, fontSize = 18.sp) },
                         onClick = onEventClick,
                         transparency = transparency
                     )
                 }
-
+                
                 HeaderActionButton(
-                    content = { Text("⚙️", fontSize = 17.sp) },
+                    content = { Text("⚙️", fontSize = 18.sp) },
                     onClick = onSettingsClick,
                     transparency = transparency
                 )
@@ -483,24 +399,23 @@ private fun HeaderActionButton(
     onClick: () -> Unit,
     transparency: Float = 0f
 ) {
+    val appColors = LocalAppColors.current
     Box(
         modifier = Modifier
             .size(36.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(AppColors.Sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
+            .background(appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
             .drawWithContent {
                 drawContent()
                 if (transparency > 0f) {
                     drawRoundRect(
-                        color = AppColors.Maldicion.copy(alpha = 0.3f * transparency),
+                        color = appColors.maldicion.copy(alpha = 0.3f * transparency),
                         cornerRadius = CornerRadius(10.dp.toPx()),
                         style = Stroke(1.2f)
                     )
                 }
             }
-            .clickWithSound(
-                onClick           = onClick
-            ),
+            .clickWithSound(onClick = onClick),
         contentAlignment = Alignment.Center,
         content = { content() }
     )
@@ -516,125 +431,140 @@ private fun HomeMenu(
     onColoringClick: () -> Unit,
     transparency: Float = 0f
 ) {
+    val appColors = LocalAppColors.current
+    
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = animValueProvider() }
     ) {
-        // Decoración de fondo sutil
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val color = Color.White.copy(alpha = 0.03f)
-            drawCircle(color, radius = 100.dp.toPx(), center = Offset(size.width * 0.9f, size.height * 0.2f))
-            drawCircle(color, radius = 60.dp.toPx(), center = Offset(size.width * 0.1f, size.height * 0.8f))
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Botón Llamativo: Mis Creaciones
+            // Botón Llamativo: Mis Creaciones (Rediseño reactivo y transparente)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .height(130.dp)
+                    .clip(RoundedCornerShape(32.dp))
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                AppColors.Maldicion.copy(alpha = (0.85f * (1f - transparency)).coerceIn(0f, 1f)),
-                                AppColors.Expansion.copy(alpha = (0.85f * (1f - transparency)).coerceIn(0f, 1f))
+                                appColors.maldicion.copy(alpha = (0.9f * (1f - transparency)).coerceIn(0f, 1f)),
+                                appColors.expansion.copy(alpha = (0.9f * (1f - transparency)).coerceIn(0f, 1f))
                             ),
                             start = Offset(0f, 0f),
                             end = Offset(1000f, 1000f)
                         )
                     )
+                    .drawWithContent {
+                        drawContent()
+                        // Borde del tema más definido
+                        drawRoundRect(
+                            color = appColors.maldicion.copy(alpha = 0.6f),
+                            cornerRadius = CornerRadius(32.dp.toPx()),
+                            style = Stroke(2.2f.dp.toPx())
+                        )
+                    }
                     .clickable { onMyCreationsClick() }
             ) {
-                // Brillo decorativo interno
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.15f), Color.Transparent),
-                            radius = size.width * 0.6f
-                        ),
-                        center = Offset(size.width * 0.8f, 0f)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.25f))
-                            .padding(2.dp)
-                            .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("🖼️", fontSize = 36.sp)
-                    }
-                    Spacer(Modifier.width(20.dp))
-                    Column {
-                        Text(
-                            text = "Mis Creaciones",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            letterSpacing = 0.5.sp
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Toca para ver tu galería personal",
-                                fontSize = 12.sp,
-                                color = Color.White.copy(alpha = 0.85f)
-                            )
-                        }
-                    }
-                }
-                
+                // Decoración de fondo: Logo semi-transparente
                 Icon(
                     painter = painterResource(id = R.drawable.ic_recuerdos_logo_foreground),
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(90.dp)
-                        .offset(x = 20.dp, y = 25.dp)
-                        .alpha(0.15f),
-                    tint = Color.White
+                        .size(120.dp)
+                        .offset(x = 20.dp, y = 20.dp)
+                        .alpha(0.12f),
+                    tint = appColors.reversa
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Imagen izquierda reactiva con borde doble
+                    Box(
+                        modifier = Modifier
+                            .size(82.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(appColors.vacio.copy(alpha = 0.3f))
+                            .padding(2.dp)
+                            .background(appColors.vacio.copy(alpha = 0.1f), RoundedCornerShape(22.dp))
+                            .padding(8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.icono_mis_creaciones_home),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
+                        )
+                    }
+                    Spacer(Modifier.width(20.dp))
+                    Column {
+                        Text(
+                            text = "Mis Creaciones",
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Black,
+                            color = appColors.reversa,
+                            letterSpacing = (-0.5).sp
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(appColors.reversaSuave.copy(alpha = 0.7f)))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Toca para ver tu galería personal",
+                                fontSize = 14.sp,
+                                color = appColors.reversaSuave.copy(alpha = 0.9f),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Divider "EXPLORA"
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = "EXPLORA",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = appColors.reversa.copy(alpha = 0.3f),
+                    letterSpacing = 2.sp
+                )
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = appColors.reversa.copy(alpha = 0.1f),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 80.dp)
                 )
             }
 
-            // Grid de 4 botones con más detalle
+            // Grid de 4 botones
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
-                    emoji = "🎨",
+                    imageRes = R.drawable.icono_dibujos_home,
                     title = "Dibujos",
                     subtitle = "Crea tus propios dibujos",
-                    accentColor = AppColors.SpringAccent,
+                    accentColor = Color(0xFF4ADE80), // Verde
                     badgeText = "POPULAR",
                     onClick = onDrawingsClick,
                     transparency = transparency
                 )
-                //AQUI
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
-                    emoji = "🖍️",
+                    imageRes = R.drawable.icono_colorear_home,
                     title = "Colorear",
                     subtitle = "Dales vida a tus trazos y relájate",
-                    accentColor = Color(0xFFFA1565),
+                    accentColor = Color(0xFFF43F5E), // Rojo/Rosa
                     badgeText = "NUEVO",
                     onClick = onColoringClick,
                     transparency = transparency
@@ -643,29 +573,30 @@ private fun HomeMenu(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
-                    emoji = "🏡",
+                    imageRes = R.drawable.icono_gardin_home,
                     title = "Jardín",
-                    subtitle = "Aqui podras poner los dibujos ya allas visto en un gardin",
-                    accentColor = Color(0xFF673AB7),
-                    badgeText = "PROXIMAMENTE",
+                    subtitle = "Tus dibujos en un jardín",
+                    accentColor = Color(0xFFA855F7), // Violeta
+                    badgeText = "PRÓXIMAMENTE",
                     onClick = onGardenClick,
                     transparency = transparency
                 )
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
-                    emoji = "💎",
-                    title = "Coleccion",
-                    subtitle = "Descubre nuevas figuritas y coleccionalas",
-                    accentColor = Color(0xFF6093FA),
-                    badgeText = "PROXIMAMENTE",
+                    imageRes = R.drawable.icono_coleccion_home,
+                    title = "Colección",
+                    subtitle = "Descubre nuevas figuritas",
+                    accentColor = Color(0xFF38BDF8), // Celeste
+                    badgeText = "PRÓXIMAMENTE",
                     onClick = onCollectiblesClick,
                     transparency = transparency
                 )
             }
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
@@ -673,7 +604,7 @@ private fun HomeMenu(
 @Composable
 private fun MenuSmallButton(
     modifier: Modifier = Modifier,
-    emoji: String,
+    imageRes: Int,
     title: String,
     subtitle: String,
     accentColor: Color,
@@ -681,6 +612,7 @@ private fun MenuSmallButton(
     onClick: () -> Unit,
     transparency: Float = 0f
 ) {
+    val appColors = LocalAppColors.current
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.94f else 1f,
@@ -688,48 +620,54 @@ private fun MenuSmallButton(
         label = "button_scale"
     )
 
-    // Animación de flotación suave para el icono
-    val infiniteTransition = rememberInfiniteTransition(label = "button_icon_float")
-    val iconOffset by infiniteTransition.animateFloat(
+    // Animación de flotación suave
+    val infiniteTransition = rememberInfiniteTransition(label = "button_anim")
+    val floatOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = -4f,
         animationSpec = infiniteRepeatable(
             animation = tween(2000, easing = EaseInOutSine),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "iconOffset"
+        label = "floatOffset"
     )
 
     Box(
         modifier = modifier
             .scale(scale)
-            .height(155.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(AppColors.Sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
+            .height(210.dp) // Aumentado ligeramente para iconos más grandes
+            .clip(RoundedCornerShape(32.dp))
+            .background(appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
             .drawWithContent {
                 drawContent()
-                // Patrón de puntos sutil en el fondo
+                
+                // Patrón de puntos sutil reactivo
                 val dotColor = accentColor.copy(alpha = 0.08f)
                 val spacing = 12.dp.toPx()
-                for (x in 0 until (size.width / spacing).toInt()) {
-                    for (y in 0 until (size.height / spacing).toInt()) {
-                        drawCircle(dotColor, radius = 1.2f.dp.toPx(), center = Offset(x * spacing + spacing/2, y * spacing + spacing/2))
+                repeat((size.width / spacing).toInt()) { x ->
+                    repeat((size.height / spacing).toInt()) { y ->
+                        drawCircle(dotColor, radius = 1.2.dp.toPx(), center = Offset(x * spacing + spacing/2, y * spacing + spacing/2))
                     }
                 }
-                
-                val borderAlpha = if (transparency > 0f) 0.45f * transparency else 0.35f
+
+                // Borde con resplandor (glow) dinámico
                 drawRoundRect(
-                    color = AppColors.Maldicion.copy(alpha = borderAlpha),
-                    cornerRadius = CornerRadius(28.dp.toPx()),
-                    style = Stroke(1.8f)
+                    color = accentColor.copy(alpha = 0.45f),
+                    cornerRadius = CornerRadius(32.dp.toPx()),
+                    style = Stroke(width = 4.dp.toPx())
+                )
+                
+                // Borde extra interno para detalle
+                drawRoundRect(
+                    color = appColors.maldicion.copy(alpha = 0.15f),
+                    cornerRadius = CornerRadius(32.dp.toPx()),
+                    style = Stroke(width = 1.dp.toPx())
                 )
             }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { 
-                    onClick()
-                }
+                onClick = onClick
             )
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -739,91 +677,116 @@ private fun MenuSmallButton(
                     }
                 }
             }
-            .padding(16.dp)
+            .padding(18.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Decoración de fondo más visible
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .size(85.dp)
+                .offset(x = (-15).dp, y = 15.dp)
+                .alpha(0.25f)
+                .background(accentColor, CircleShape)
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Icono MUCHO más grande y con estilo detallado
             Box(
                 modifier = Modifier
-                    .offset(y = iconOffset.dp)
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .offset(y = floatOffset.dp)
+                    .size(85.dp)
+                    .clip(RoundedCornerShape(20.dp))
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(accentColor.copy(alpha = 0.35f), accentColor.copy(alpha = 0.15f))
+                            colors = listOf(accentColor.copy(alpha = 0.25f), accentColor.copy(alpha = 0.1f))
                         )
                     )
                     .drawWithContent {
                         drawContent()
                         drawRoundRect(
                             color = accentColor.copy(alpha = 0.4f),
-                            cornerRadius = CornerRadius(12.dp.toPx()),
-                            style = Stroke(1.2f.dp.toPx())
+                            cornerRadius = CornerRadius(20.dp.toPx()),
+                            style = Stroke(2.5f.dp.toPx())
                         )
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Text(emoji, fontSize = 22.sp)
+                Image(
+                    painter = painterResource(id = imageRes),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(12.dp))
+                )
             }
             
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = title,
-                    fontSize = 16.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Black,
-                    color = AppColors.Reversa,
-                    lineHeight = 18.sp
+                    color = appColors.reversa,
+                    letterSpacing = (-0.5).sp
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = AppColors.ReversaSuave, // Más contraste
-                    lineHeight = 14.sp,
-                    maxLines = 3
+                    fontSize = 12.sp,
+                    color = appColors.reversaSuave.copy(alpha = 0.75f),
+                    lineHeight = 16.sp,
+                    maxLines = 2,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
-        // Indicador de flecha sutil abajo a la derecha
-        Text(
-            "→",
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .alpha(0.3f),
-            fontSize = 16.sp,
-            color = AppColors.Eco
-        )
-
+        // Badge
         if (badgeText != null) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = 4.dp, y = (-4).dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(accentColor)
-                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(accentColor.copy(alpha = 0.2f))
+                    .drawWithContent {
+                        drawContent()
+                        drawRoundRect(
+                            color = accentColor,
+                            cornerRadius = CornerRadius(8.dp.toPx()),
+                            style = Stroke(1.dp.toPx())
+                        )
+                    }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = badgeText,
-                    fontSize = 7.5.sp,
+                    fontSize = 8.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White
+                    color = accentColor
                 )
             }
+        }
+
+        // Flecha abajo derecha
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(accentColor.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("→", color = accentColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
-// WELCOME + ENVELOPE
 @Composable
 private fun WelcomeSection(
     message:           String,
-    messageColor:      Color,
     animValueProvider: () -> Float,
     onMessageTap:      () -> Unit,
     onEnvelopeTap:     () -> Unit,
     transparency:      Float = 0f
 ) {
+    val appColors = LocalAppColors.current
+
     // Flotación del sobre
     val infiniteTransition = rememberInfiniteTransition(label = "envelope_float")
     val envelopeOffsetY by infiniteTransition.animateFloat(
@@ -845,208 +808,146 @@ private fun WelcomeSection(
         label = "envelopeRot"
     )
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = animValueProvider() }
-            .offset {
-                val v = animValueProvider()
-                IntOffset(0, ((1f - v) * 15).dp.roundToPx())
-            }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment     = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .heightIn(min = 110.dp)
+            .graphicsLayer { alpha = animValueProvider() } // Fix: Transparency only affects background alpha
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0.35f, 1f)),
+                        appColors.dominio.copy(alpha = (1f - transparency).coerceIn(0.45f, 1f))
+                    )
+                )
+            )
+            .clickable(onClick = onMessageTap)
     ) {
-
-        // Tarjeta de mensaje
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(AppColors.Sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
-                .then(
-                    Modifier.drawWithContent {
-                        drawContent()
-                        val borderAlpha = if (transparency > 0f) 0.3f * transparency else 0.3f
-                        drawRoundRect(
-                            color        = AppColors.Maldicion.copy(alpha = borderAlpha),
-                            cornerRadius = CornerRadius(18.dp.toPx()),
-                            style        = Stroke(1.2f)
-                        )
-                    }
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication        = null,
-                    onClick           = onMessageTap
-                )
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(5.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(AppColors.Tecnica)
-                    )
-                    Text(
-                        text          = "MENSAJE DEL DÍA :O",
-                        fontSize      = 9.sp,
-                        color         = AppColors.Eco,
-                        fontWeight    = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
-                }
-
-                Spacer(Modifier.height(7.dp))
-
-                val messageStyle = LocalMessageStyle.current
-                Text(
-                    text       = message,
-                    fontFamily = fontFamilyFor(LocalAppFont.current),
-                    fontSize   = 13.5.sp,
-                    fontWeight = if (messageStyle == MessageStyle.BOLD) FontWeight.Bold else FontWeight.Medium,
-                    fontStyle  = if (messageStyle == MessageStyle.ITALIC) FontStyle.Italic else FontStyle.Normal,
-                    textDecoration = if (messageStyle == MessageStyle.UNDERLINE) TextDecoration.Underline else TextDecoration.None,
-                    color      = messageColor,
-                    lineHeight = 19.sp
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    text     = "Toca para cambiar →",
-                    fontSize = 9.sp,
-                    color    = AppColors.Eco.copy(alpha = 0.55f)
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val random = Random(123)
+            repeat(30) {
+                drawCircle(
+                    color = Color.White.copy(alpha = random.nextFloat() * 0.45f),
+                    radius = random.nextFloat() * 1.5f.dp.toPx(),
+                    center = Offset(random.nextFloat() * size.width, random.nextFloat() * size.height)
                 )
             }
         }
 
-        // Sobre flotante
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .offset { IntOffset(0, envelopeOffsetY.dp.roundToPx()) }
-                .graphicsLayer { rotationZ = envelopeRotation }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication        = null,
-                    onClick           = onEnvelopeTap
-                ),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val w   = size.width
-                val h   = size.height
-                val pad = 8f
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(appColors.maldicion))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "MENSAJE DEL DÍA",
+                        fontSize = 10.sp,
+                        color = appColors.reversa.copy(alpha = 0.7f),
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = message,
+                        color = appColors.reversa,
+                        fontSize = 15.sp, // Un poco más pequeño para que quepa mejor si es largo
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 3,
+                        lineHeight = 18.sp
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Toca para cambiar →",
+                    fontSize = 10.sp,
+                    color = appColors.reversa.copy(alpha = 0.5f)
+                )
+            }
 
-                // Glow detrás del sobre
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(AppColors.Maldicion.copy(alpha = 0.25f), Color.Transparent),
-                        center = Offset(w / 2f, h / 2f),
-                        radius = w * 0.65f
+            Box(
+                modifier = Modifier
+                    .size(75.dp)
+                    .offset { IntOffset(0, envelopeOffsetY.dp.roundToPx()) }
+                    .graphicsLayer { rotationZ = envelopeRotation }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication        = null,
+                        onClick           = onEnvelopeTap
                     ),
-                    radius = w * 0.65f,
-                    center = Offset(w / 2f, h / 2f)
-                )
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w   = size.width
+                    val h   = size.height
+                    val pad = 8f
 
-                val bodyTop  = h * 0.25f
-                val bodyLeft = pad
-                val bodyW    = w - pad * 2
-                val bodyH    = h * 0.62f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(appColors.maldicion.copy(alpha = 0.25f), Color.Transparent),
+                            center = Offset(w / 2f, h / 2f),
+                            radius = w * 0.65f
+                        ),
+                        radius = w * 0.65f,
+                        center = Offset(w / 2f, h / 2f)
+                    )
 
-                // Sombra del cuerpo
-                drawRoundRect(
-                    color        = Color.Black.copy(alpha = 0.35f),
-                    topLeft      = Offset(bodyLeft + 2f, bodyTop + 3f),
-                    size         = Size(bodyW, bodyH),
-                    cornerRadius = CornerRadius(10f)
-                )
+                    val bodyTop  = h * 0.25f
+                    val bodyLeft = pad
+                    val bodyW    = w - pad * 2
+                    val bodyH    = h * 0.62f
 
-                // Cuerpo del sobre
-                drawRoundRect(
-                    brush        = Brush.linearGradient(
-                        colors = listOf(AppColors.Sombra, AppColors.Dominio),
-                        start  = Offset(0f, bodyTop),
-                        end    = Offset(0f, bodyTop + bodyH)
-                    ),
-                    topLeft      = Offset(bodyLeft, bodyTop),
-                    size         = Size(bodyW, bodyH),
-                    cornerRadius = CornerRadius(10f)
-                )
+                    drawRoundRect(
+                        brush        = Brush.linearGradient(
+                            colors = listOf(appColors.sombra, appColors.dominio),
+                            start  = Offset(0f, bodyTop),
+                            end    = Offset(0f, bodyTop + bodyH)
+                        ),
+                        topLeft      = Offset(bodyLeft, bodyTop),
+                        size         = Size(bodyW, bodyH),
+                        cornerRadius = CornerRadius(10f)
+                    )
 
-                // Borde del cuerpo
-                drawRoundRect(
-                    color        = AppColors.Maldicion.copy(alpha = 0.55f),
-                    topLeft      = Offset(bodyLeft, bodyTop),
-                    size         = Size(bodyW, bodyH),
-                    cornerRadius = CornerRadius(10f),
-                    style        = Stroke(width = 1.5f)
-                )
+                    drawRoundRect(
+                        color        = appColors.maldicion.copy(alpha = 0.55f),
+                        topLeft      = Offset(bodyLeft, bodyTop),
+                        size         = Size(bodyW, bodyH),
+                        cornerRadius = CornerRadius(10f),
+                        style        = Stroke(width = 1.5f.dp.toPx())
+                    )
 
-                // Solapa V (abre hacia abajo)
-                val flapPath = Path().apply {
-                    moveTo(bodyLeft + 2f, bodyTop + 2f)
-                    lineTo(w / 2f, bodyTop + bodyH * 0.44f)
-                    lineTo(bodyLeft + bodyW - 2f, bodyTop + 2f)
-                }
-                drawPath(flapPath, color = AppColors.Expansion.copy(alpha = 0.85f), style = Stroke(2.2f))
+                    val flapPath = Path().apply {
+                        moveTo(bodyLeft + 2f, bodyTop + 2f)
+                        lineTo(w / 2f, bodyTop + bodyH * 0.44f)
+                        lineTo(bodyLeft + bodyW - 2f, bodyTop + 2f)
+                    }
+                    drawPath(flapPath, color = appColors.expansion.copy(alpha = 0.85f), style = Stroke(2.2f.dp.toPx()))
 
-                // Líneas laterales de doblez
-                drawLine(
-                    color       = AppColors.Expansion.copy(alpha = 0.65f),
-                    start       = Offset(bodyLeft + 2f, bodyTop + bodyH - 2f),
-                    end         = Offset(w / 2f, bodyTop + bodyH * 0.44f),
-                    strokeWidth = 1.8f
-                )
-                drawLine(
-                    color       = AppColors.Expansion.copy(alpha = 0.65f),
-                    start       = Offset(bodyLeft + bodyW - 2f, bodyTop + bodyH - 2f),
-                    end         = Offset(w / 2f, bodyTop + bodyH * 0.44f),
-                    strokeWidth = 1.8f
-                )
-
-                // Corazón sello al centro
-                val hx  = w / 2f
-                val hy  = bodyTop + bodyH * 0.68f
-                val hr  = 5.5f
-                val heartGlow = Path().apply {
-                    moveTo(hx, hy + hr * 0.5f)
-                    cubicTo(hx - hr * 2f, hy - hr * 0.8f, hx - hr * 2f, hy + hr * 1.2f, hx, hy + hr * 2.2f)
-                    cubicTo(hx + hr * 2f, hy + hr * 1.2f, hx + hr * 2f, hy - hr * 0.8f, hx, hy + hr * 0.5f)
-                }
-                drawPath(heartGlow, color = AppColors.KiEspiritual.copy(alpha = 0.18f))
-
-                drawCircle(AppColors.KiEspiritual, hr, Offset(hx - hr * 0.55f, hy - hr * 0.1f))
-                drawCircle(AppColors.KiEspiritual, hr, Offset(hx + hr * 0.55f, hy - hr * 0.1f))
-                val heartFill = Path().apply {
-                    moveTo(hx - hr * 1.15f, hy + hr * 0.2f)
-                    lineTo(hx, hy + hr * 1.5f)
-                    lineTo(hx + hr * 1.15f, hy + hr * 0.2f)
-                    close()
-                }
-                drawPath(heartFill, color = AppColors.KiEspiritual)
-
-                // Estrellitas decorativas
-                val stars = listOf(
-                    Offset(bodyLeft + 8f, bodyTop + 6f),
-                    Offset(bodyLeft + bodyW - 10f, bodyTop + 5f),
-                    Offset(bodyLeft + bodyW * 0.25f, bodyTop + 8f),
-                )
-                stars.forEach { s ->
-                    drawCircle(Color.White.copy(alpha = 0.35f), 1.8f, s)
+                    val hx  = w / 2f
+                    val hy  = bodyTop + bodyH * 0.68f
+                    val hr  = 5.5f.dp.toPx()
+                    drawCircle(appColors.kiEspiritual, hr, Offset(hx - hr * 0.55f, hy - hr * 0.1f))
+                    drawCircle(appColors.kiEspiritual, hr, Offset(hx + hr * 0.55f, hy - hr * 0.1f))
+                    val heartFill = Path().apply {
+                        moveTo(hx - hr * 1.15f, hy + hr * 0.2f)
+                        lineTo(hx, hy + hr * 1.5f)
+                        lineTo(hx + hr * 1.15f, hy + hr * 0.2f)
+                        close()
+                    }
+                    drawPath(heartFill, color = appColors.kiEspiritual)
                 }
             }
         }
     }
 }
 
-// TAB ROW
 @Composable
 private fun CategoryTabRow(
     tabs:              List<TabInfo>,
@@ -1061,7 +962,7 @@ private fun CategoryTabRow(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = animValueProvider() }
-            .background(AppColors.Sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
+            .background(LocalAppColors.current.sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
             .horizontalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -1076,17 +977,17 @@ private fun CategoryTabRow(
                     tab.accentColor.copy(alpha = (baseAlpha * (1f - transparency)).coerceIn(0f, 1f))
                 } else Color.Transparent,
                 animationSpec = tween(220),
-                label         = "tabBg_$index"
+                label = "tabBg_$index"
             )
             val labelColor by animateColorAsState(
-                targetValue   = if (isSelected) tab.accentColor else AppColors.Eco,
+                targetValue   = if (isSelected) tab.accentColor else LocalAppColors.current.eco,
                 animationSpec = tween(220),
-                label         = "tabLabel_$index"
+                label = "tabLabel_$index"
             )
             val tabScale by animateFloatAsState(
                 targetValue   = if (isSelected) 1.08f else 1f,
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label         = "tabScale_$index"
+                label = "tabScale_$index"
             )
 
             Column(
@@ -1104,9 +1005,7 @@ private fun CategoryTabRow(
                             )
                         }
                     }
-                    .clickWithSound(
-                        onClick = { onTabClick(index) }
-                    )
+                    .clickable { onTabClick(index) }
                     .padding(horizontal = 9.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -1119,7 +1018,6 @@ private fun CategoryTabRow(
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                     maxLines   = 1
                 )
-                // Indicador activo
                 Box(
                     modifier = Modifier
                         .height(3.dp)
@@ -1132,7 +1030,6 @@ private fun CategoryTabRow(
     }
 }
 
-
 @Composable
 private fun DrawingsPage(
     categoryId:     String,
@@ -1141,48 +1038,13 @@ private fun DrawingsPage(
     onDrawingClick: (categoryId: String, drawingId: String) -> Unit
 ) {
     val drawings = drawingCatalog[categoryId] ?: emptyList()
-
     var lockedCapsuleToShow by remember { mutableStateOf<TimeCapsule?>(null) }
 
-    // Si el evento activo trae un dibujo temporal para ESTA categoría,
-    // se busca su DrawingItem real en el catálogo para reusar su emoji/
-    // accentColor tal cual, solo se destaca con un badge distinto.
     val eventDrawing = remember(activeEvent?.id, categoryId) {
-        if (activeEvent?.temporaryDrawingCategoryId == categoryId) {
-            drawingCatalog[categoryId]?.firstOrNull {
-                it.id == activeEvent.temporaryDrawingId
-            }
+        val event = activeEvent
+        if (event != null && event.temporaryDrawingCategoryId == categoryId) {
+            drawingCatalog[categoryId]?.firstOrNull { it.id == event.temporaryDrawingId }
         } else null
-    }
-
-    if (drawings.isEmpty()) {
-        // ... (sin cambios, se queda igual)
-        Box(
-            modifier         = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier            = Modifier.padding(32.dp)
-            ) {
-                Text("🎨", fontSize = 52.sp)
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text       = "Próximamente",
-                    fontSize   = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    color      = AppColors.Reversa
-                )
-                Text(
-                    text      = "Se están preparando dibujos\npara esta sección",
-                    fontSize  = 14.sp,
-                    color     = AppColors.ReversaSuave,
-                    textAlign = TextAlign.Center,
-                    modifier  = Modifier.padding(top = 8.dp)
-                )
-            }
-        }
-        return
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -1190,9 +1052,8 @@ private fun DrawingsPage(
             contentPadding      = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // ── Tarjeta destacada del evento (solo aparece durante la temporada) ──
             eventDrawing?.let { drawing ->
-                item(key = "event_${drawing.id}") {
+                item {
                     DrawingCard(
                         emoji         = drawing.emoji,
                         title         = drawing.title,
@@ -1218,8 +1079,6 @@ private fun DrawingsPage(
                 val capsuleDaysRemaining = if (isCapsuleLockedNow)
                     CapsuleUtils.daysRemainingFor(drawing.id) else 0L
 
-                // Estado de bloqueo por racha de uso — una sola búsqueda del
-                // requisito, reutilizada para ambos valores derivados
                 val requirement = remember(drawing.id) {
                     UnlockUtils.findRequirementFor(drawing.id)
                 }

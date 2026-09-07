@@ -88,8 +88,7 @@ class MainActivity : ComponentActivity() {
 
     private fun checkAndShowEventNotification() {
         lifecycleScope.launch {
-            val activeEvent = EventDetector.activeEventToday()
-            if (activeEvent != null) {
+            EventDetector.activeEventToday()?.let { activeEvent ->
                 val lastNotifiedId = usagePrefs.getNotifiedEventIdFlow().first()
                 if (lastNotifiedId != activeEvent.id) {
                     NotificationHelper.showEventNotification(this@MainActivity, activeEvent.name)

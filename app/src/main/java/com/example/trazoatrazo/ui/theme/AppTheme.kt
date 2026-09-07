@@ -99,5 +99,20 @@ enum class AppTheme(
         displayName = "Volcán",
         emoji       = "🌋",
         description = "Lava y Carbón ·\nIntenso y profundo"
+    ),
+    MIDNIGHT_PURPLE(
+        displayName = "Púrpura Profundo",
+        emoji       = "🔮",
+        description = "Violeta oscuro ·\nElegante y místico"
+    ),
+    LIME_CYBER(
+        displayName = "Lima Cíber",
+        emoji       = "🔋",
+        description = "Verde Neón ·\nFuturo digital"
+    ),
+    FROST_LAVENDER(
+        displayName = "Lavanda Gélida",
+        emoji       = "❄️💜",
+        description = "Lavanda claro ·\nFresco y suave"
     )
 }

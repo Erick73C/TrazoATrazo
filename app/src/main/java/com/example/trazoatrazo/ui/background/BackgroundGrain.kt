@@ -134,6 +134,17 @@ fun defaultGlowsFor(theme: AppTheme): List<GlowData> = when (theme) {
         GlowData(0.50f, 0.85f, 0.65f, 0.0f, 0.6f),
         GlowData(0.15f, 0.15f, 0.40f, 1.5f, 0.3f)
     )
+    AppTheme.MIDNIGHT_PURPLE -> listOf(
+        GlowData(0.50f, 0.20f, 0.65f, 0.0f, 0.5f),
+        GlowData(0.10f, 0.80f, 0.45f, 1.2f, 0.4f)
+    )
+    AppTheme.LIME_CYBER -> listOf(
+        GlowData(0.20f, 0.05f, 0.60f, 0.0f, 0.7f),
+        GlowData(0.80f, 0.90f, 0.55f, 1.5f, 0.6f)
+    )
+    AppTheme.FROST_LAVENDER -> listOf(
+        GlowData(0.50f, 0.15f, 0.55f, 0.0f, 0.4f)
+    )
 }
 
 // ── Color del glow adaptivo al fondo ─────────────────────────────────────────
@@ -173,6 +184,9 @@ fun glowColor(
         AppTheme.NEON_GALAXY   -> Color(0xFFC026D3).copy(alpha = alpha)
         AppTheme.SPACE_MINT    -> Color(0xFF0D9488).copy(alpha = alpha)
         AppTheme.VOLCANO       -> Color(0xFFEA580C).copy(alpha = alpha)
+        AppTheme.MIDNIGHT_PURPLE -> Color(0xFF7E22CE).copy(alpha = alpha)
+        AppTheme.LIME_CYBER     -> Color(0xFF84CC16).copy(alpha = alpha)
+        AppTheme.FROST_LAVENDER -> Color(0xFF8B5CF6).copy(alpha = alpha)
     }
 }
 
@@ -209,6 +223,9 @@ fun particleColor(
         AppTheme.NEON_GALAXY   -> Color(0xFF22D3EE)
         AppTheme.SPACE_MINT    -> Color(0xFF99F6E4)
         AppTheme.VOLCANO       -> Color(0xFFFB923C)
+        AppTheme.MIDNIGHT_PURPLE -> Color(0xFFD8B4FE)
+        AppTheme.LIME_CYBER     -> Color(0xFFD9F99D)
+        AppTheme.FROST_LAVENDER -> Color(0xFFC4B5FD)
     }
 
     // Si el fondo es claro y el color base también es claro, lo oscurecemos
@@ -246,6 +263,9 @@ fun starColor(
             AppTheme.NEON_GALAXY   -> Color(0xFF1E1B4B)
             AppTheme.SPACE_MINT    -> Color(0xFF134E4A)
             AppTheme.VOLCANO       -> Color(0xFF450A0A)
+            AppTheme.MIDNIGHT_PURPLE -> Color(0xFF2D1B4B)
+            AppTheme.LIME_CYBER     -> Color(0xFF1A1A1A)
+            AppTheme.FROST_LAVENDER -> Color(0xFF5B21B6)
             else                   -> Color(0xFF1A1A2E)
         }
     } else {
@@ -269,6 +289,9 @@ fun starColor(
             AppTheme.NEON_GALAXY   -> Color(0xFF22D3EE)
             AppTheme.SPACE_MINT    -> Color(0xFF99F6E4)
             AppTheme.VOLCANO       -> Color(0xFFFB923C)
+            AppTheme.MIDNIGHT_PURPLE -> Color(0xFFD8B4FE)
+            AppTheme.LIME_CYBER     -> Color(0xFFD9F99D)
+            AppTheme.FROST_LAVENDER -> Color(0xFFC4B5FD)
         }
     }
 }
@@ -294,4 +317,7 @@ fun petalBaseColor(theme: AppTheme): Color = when (theme) {
     AppTheme.NEON_GALAXY   -> Color(0xFFF02AD3)
     AppTheme.SPACE_MINT    -> Color(0xFF2DD4BF)
     AppTheme.VOLCANO       -> Color(0xFFFB923C)
+    AppTheme.MIDNIGHT_PURPLE -> Color(0xFFD8B4FE)
+    AppTheme.LIME_CYBER     -> Color(0xFF84CC16)
+    AppTheme.FROST_LAVENDER -> Color(0xFFC4B5FD)
 }

@@ -194,4 +194,31 @@ fun defaultBackgroundConfigFor(theme: AppTheme): BackgroundConfig = when (theme)
         glow         = EffectConfig(enabled = true,  intensity = 0.55f),
         vignette     = EffectConfig(enabled = true,  intensity = 0.60f)
     )
+
+    AppTheme.MIDNIGHT_PURPLE -> BackgroundConfig(
+        particles    = EffectConfig(enabled = true,  intensity = 0.50f),
+        activeTypes  = listOf(SpecialParticleType.SPARKLE, SpecialParticleType.FIREFLY),
+        stars        = EffectConfig(enabled = true,  intensity = 0.55f),
+        grain        = EffectConfig(enabled = true,  intensity = 0.35f),
+        glow         = EffectConfig(enabled = true,  intensity = 0.50f),
+        vignette     = EffectConfig(enabled = true,  intensity = 0.40f)
+    )
+
+    AppTheme.LIME_CYBER -> BackgroundConfig(
+        particles    = EffectConfig(enabled = true,  intensity = 0.60f),
+        activeTypes  = listOf(SpecialParticleType.SQUARE_DOT, SpecialParticleType.SPARKLE),
+        stars        = EffectConfig(enabled = false, intensity = 0.0f),
+        grain        = EffectConfig(enabled = true,  intensity = 0.50f),
+        glow         = EffectConfig(enabled = true,  intensity = 0.70f),
+        scanlines    = EffectConfig(enabled = true,  intensity = 0.35f),
+        chromatic    = EffectConfig(enabled = true,  intensity = 0.25f)
+    )
+
+    AppTheme.FROST_LAVENDER -> BackgroundConfig(
+        particles    = EffectConfig(enabled = true,  intensity = 0.40f),
+        activeTypes  = listOf(SpecialParticleType.CRYSTAL, SpecialParticleType.PETAL),
+        stars        = EffectConfig(enabled = true,  intensity = 0.40f),
+        grain        = EffectConfig(enabled = false, intensity = 0.0f),
+        glow         = EffectConfig(enabled = true,  intensity = 0.45f)
+    )
 }
