@@ -365,7 +365,7 @@ private fun HomeHeader(
                     }
 
                     Text(
-                        text     = "V 5.0",
+                        text     = "V 5.1",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color    = appColors.reversaSuave.copy(alpha = 0.6f)
