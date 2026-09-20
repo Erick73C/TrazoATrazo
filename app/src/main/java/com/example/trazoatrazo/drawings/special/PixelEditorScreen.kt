@@ -3,6 +3,7 @@ package com.example.trazoatrazo.drawings.special
 import androidx.activity.compose.BackHandler
 import android.graphics.Color as AndroidColor
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.tween
@@ -19,6 +20,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -441,15 +443,25 @@ fun PixelEditorScreen(
                 onReplayClick = { postSaveAction = PostSaveAction.REPLAY; showSaveDialog = true }
             )
 
-            Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            // Contenedor del Lienzo con sombra y estilo de marco
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
                 BoxWithConstraints(
-                    modifier = Modifier.weight(1f).fillMaxWidth(0.95f).aspectRatio(1f)
-                        .clip(RoundedCornerShape(10.dp)).background(Color.White)
-                        .border(1.2.dp, AppColors.Maldicion.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                        .border(
+                            width = 3.dp,
+                            brush = Brush.linearGradient(listOf(AppColors.Maldicion.copy(alpha = 0.6f), AppColors.Dominio.copy(alpha = 0.4f))),
+                            shape = RoundedCornerShape(16.dp)
+                        )
                 ) {
                     val canvasSize = this.maxWidth * zoomLevel
 
@@ -475,7 +487,6 @@ fun PixelEditorScreen(
                             onPointerMove  = { idx ->
                                 when {
                                     selectedTool == PixelTool.SELECT -> handleSelectMove(idx)
-                                    // Agregadas las nuevas herramientas al detector de arrastre
                                     selectedTool == PixelTool.PENCIL ||
                                             selectedTool == PixelTool.MIRROR ||
                                             selectedTool == PixelTool.SHADING ||
@@ -495,73 +506,154 @@ fun PixelEditorScreen(
                         )
                     }
                 }
-
-                Row(
-                    verticalAlignment     = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                
+                // Indicador de Zoom flotante
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(12.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(AppColors.Sombra.copy(alpha = 0.8f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    IconActionButton("➖", enabled = zoomLevel > MIN_ZOOM) { zoomLevel = (zoomLevel - 0.5f).coerceAtLeast(MIN_ZOOM) }
-                    Text("${(zoomLevel * 100).toInt()}%", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AppColors.Eco)
-                    IconActionButton("➕", enabled = zoomLevel < MAX_ZOOM) { zoomLevel = (zoomLevel + 0.5f).coerceAtMost(MAX_ZOOM) }
+                    Text("${(zoomLevel * 100).toInt()}%", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
                 }
+            }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    gridSizes.forEach { size ->
-                        GridSizeChip(size = size, isSelected = size == gridSize, onClick = { requestGridSizeChange(size) })
-                    }
-                }
-
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp)
+            // ── PANEL DE CONTROL INFERIOR ──────────────────────────────────────────
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = AppColors.Sombra,
+                tonalElevation = 8.dp,
+                shadowElevation = 12.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(top = 20.dp, bottom = 24.dp, start = 16.dp, end = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    items(PixelTool.entries) { tool ->
-                        ToolButton(
-                            emoji      = tool.emoji,
-                            label      = tool.label,
-                            isSelected = tool == selectedTool,
-                            onClick    = {
-                                selectedTool    = tool
-                                shapeStartIndex = null; shapeEndIndex = null
-                                selDragStartIndex = null; selDragCurrentIndex = null
-                                moveAnchorIndex   = null; moveDelta = 0 to 0
-                                selectionRect     = null
+                    // 1. Herramientas y Paleta Principal
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Selector de color activo
+                        Box(
+                            modifier = Modifier
+                                .size(50.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(selectedColor)
+                                .border(2.dp, AppColors.Reversa.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                                .clickable { showColorPicker = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selectedColor == Color.Transparent) {
+                                Text("?", color = AppColors.Reversa)
                             }
-                        )
+                        }
+
+                        // LazyRow de Herramientas (Más prominente)
+                        LazyRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp)
+                        ) {
+                            items(PixelTool.entries) { tool ->
+                                ToolButton(
+                                    emoji      = tool.emoji,
+                                    label      = tool.label,
+                                    isSelected = tool == selectedTool,
+                                    onClick    = {
+                                        selectedTool    = tool
+                                        shapeStartIndex = null; shapeEndIndex = null
+                                        selDragStartIndex = null; selDragCurrentIndex = null
+                                        moveAnchorIndex   = null; moveDelta = 0 to 0
+                                        selectionRect     = null
+                                    }
+                                )
+                            }
+                        }
                     }
-                }
 
-                if (selectedTool == PixelTool.SQUARE || selectedTool == PixelTool.CIRCLE) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Modo:", fontSize = 12.sp, color = AppColors.Eco)
-                        ShapeModeChip("Borde",   selected = !shapeFilled, onClick = { shapeFilled = false })
-                        ShapeModeChip("Relleno", selected = shapeFilled,  onClick = { shapeFilled = true })
-                    }
-                }
-
-                if (selectedTool == PixelTool.SELECT && selectionRect != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Arrastra dentro del recuadro para moverlo", fontSize = 11.sp, color = AppColors.Eco)
-                        IconActionButton(emoji = "✕", onClick = { selectionRect = null })
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    IconActionButton("↩️", enabled = undoStack.isNotEmpty(), onClick = { undo() })
-                    IconActionButton("↪️", enabled = redoStack.isNotEmpty(), onClick = { redo() })
-                    IconActionButton(if (showGridLines) "▦" else "▢", onClick = { showGridLines = !showGridLines })
-                    IconActionButton("🗑️", onClick = { clearCanvas() })
-                }
-
-                Row(
-                    verticalAlignment     = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(bottom = 16.dp)
-                ) {
-                    Box(modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(selectedColor).border(2.dp, AppColors.Reversa.copy(alpha = 0.3f), RoundedCornerShape(10.dp)))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(basePalette) { color -> ColorSwatchButton(color = color, isSelected = color == selectedColor, onClick = { selectedColor = color }) }
+                    // 2. Paleta de colores rápida
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp)
+                    ) {
+                        items(basePalette) { color ->
+                            ColorSwatchButton(
+                                color = color,
+                                isSelected = color == selectedColor,
+                                onClick = { selectedColor = color }
+                            )
+                        }
                         item { CustomColorButton(onClick = { showColorPicker = true }) }
+                    }
+
+                    // 3. Controles Secundarios (Zoom, Grid, Undo/Redo)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        // Undo / Redo
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            IconActionButton("↩️", enabled = undoStack.isNotEmpty(), onClick = { undo() })
+                            IconActionButton("↪️", enabled = redoStack.isNotEmpty(), onClick = { redo() })
+                        }
+
+                        // Zoom y Cuadrícula
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            IconActionButton("➖", enabled = zoomLevel > MIN_ZOOM) { zoomLevel = (zoomLevel - 0.5f).coerceAtLeast(MIN_ZOOM) }
+                            IconActionButton("➕", enabled = zoomLevel < MAX_ZOOM) { zoomLevel = (zoomLevel + 0.5f).coerceAtMost(MAX_ZOOM) }
+                            Spacer(Modifier.width(4.dp))
+                            IconActionButton(if (showGridLines) "▦" else "▢", onClick = { showGridLines = !showGridLines })
+                        }
+
+                        // Tamaño y Basura
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(AppColors.Dominio)
+                                    .clickable { 
+                                        val nextIdx = (gridSizes.indexOf(gridSize) + 1) % gridSizes.size
+                                        requestGridSizeChange(gridSizes[nextIdx])
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                            ) {
+                                Text("${gridSize}x${gridSize}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AppColors.ReversaSuave)
+                            }
+                            IconActionButton("🗑️", onClick = { clearCanvas() })
+                        }
+                    }
+
+                    // Chips Condicionales (Modo de figura / Selección)
+                    if ((selectedTool == PixelTool.SQUARE || selectedTool == PixelTool.CIRCLE) || (selectedTool == PixelTool.SELECT && selectionRect != null)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().animateContentSize(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            if (selectedTool == PixelTool.SQUARE || selectedTool == PixelTool.CIRCLE) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Estilo:", fontSize = 11.sp, color = AppColors.Eco, fontWeight = FontWeight.Medium)
+                                    ShapeModeChip("Borde",   selected = !shapeFilled, onClick = { shapeFilled = false })
+                                    ShapeModeChip("Relleno", selected = shapeFilled,  onClick = { shapeFilled = true })
+                                }
+                            }
+                            if (selectedTool == PixelTool.SELECT && selectionRect != null) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Modo mover activo", fontSize = 11.sp, color = AppColors.Tecnica, fontWeight = FontWeight.Bold)
+                                    IconActionButton(emoji = "✕", onClick = { selectionRect = null })
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -752,7 +844,7 @@ private fun ExitConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 private fun PixelEditorHeader(
     onBack: () -> Unit,
     gridSize: Int,
-    isSaving: Boolean,      // ← nuevo: bloquea el botón guardar mientras Room trabaja
+    isSaving: Boolean,
     canReplay: Boolean,
     onSaveClick: () -> Unit,
     onReplayClick: () -> Unit
@@ -760,58 +852,67 @@ private fun PixelEditorHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 52.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(top = 52.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Botón Atrás Refinado
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
                 .background(AppColors.Sombra)
-                .clickWithSound(
-                    onClick = onBack
-                )
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) { Text("←", fontSize = 15.sp, color = AppColors.ReversaSuave) }
-
-        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("🎨 Editor de Píxeles", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AppColors.Reversa, maxLines = 1)
-            Text("${gridSize}×${gridSize} px", fontSize = 10.sp, color = AppColors.Eco)
+                .clickable { onBack() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("←", fontSize = 18.sp, color = AppColors.ReversaSuave, fontWeight = FontWeight.Bold)
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(
-                modifier = Modifier
-                    .alpha(if (canReplay) 1f else 0.4f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(AppColors.Dominio)
-                    .then(
-                        if (canReplay) Modifier.clickWithSound(onClick = onReplayClick)
-                        else Modifier
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            ) { Text("▶️", fontSize = 15.sp) }
+        // Título Centralizado con mejor estilo
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                text = "Editor de Píxeles", 
+                fontSize = 17.sp, 
+                fontWeight = FontWeight.Black, 
+                color = AppColors.Reversa,
+                letterSpacing = (-0.5).sp
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(AppColors.Tecnica))
+                Text("${gridSize}×${gridSize} px", fontSize = 11.sp, color = AppColors.Eco, fontWeight = FontWeight.Medium)
+            }
+        }
 
-            // Botón guardar — muestra spinner mientras isSaving = true
+        // Acciones: Reproducir y Guardar
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Replay
             Box(
                 modifier = Modifier
+                    .size(44.dp)
+                    .alpha(if (canReplay) 1f else 0.4f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AppColors.Dominio)
+                    .then(if (canReplay) Modifier.clickable { onReplayClick() } else Modifier),
+                contentAlignment = Alignment.Center
+            ) { Text("▶️", fontSize = 16.sp) }
+
+            // Save
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
                     .alpha(if (isSaving) 0.6f else 1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(AppColors.Maldicion)
-                    .then(
-                        if (!isSaving) Modifier.clickWithSound(onClick = onSaveClick)
-                        else Modifier
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .then(if (!isSaving) Modifier.clickable { onSaveClick() } else Modifier),
                 contentAlignment = Alignment.Center
             ) {
                 if (isSaving) {
-                    CircularProgressIndicator(
-                        modifier  = Modifier.size(16.dp),
-                        color     = Color.White,
-                        strokeWidth = 2.dp
-                    )
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
                 } else {
-                    Text("💾", fontSize = 15.sp, color = Color.White)
+                    Text("💾", fontSize = 18.sp, color = Color.White)
                 }
             }
         }
@@ -1027,34 +1128,31 @@ private fun ellipseIndices(startIdx: Int, endIdx: Int, gridSize: Int, filled: Bo
 
 @Composable
 private fun ToolButton(emoji: String, label: String, isSelected: Boolean, onClick: () -> Unit) {
-    val bgColor     by animateColorAsState(if (isSelected) AppColors.Maldicion.copy(alpha = 0.25f) else AppColors.Sombra, label = "toolBg")
-    val borderColor by animateColorAsState(if (isSelected) AppColors.Maldicion else Color.Transparent, label = "toolBorder")
+    val bgColor     by animateColorAsState(if (isSelected) AppColors.Maldicion.copy(alpha = 0.25f) else Color.Transparent, label = "toolBg")
+    val borderColor by animateColorAsState(if (isSelected) AppColors.Maldicion else AppColors.Eco.copy(alpha = 0.15f), label = "toolBorder")
+    val contentColor by animateColorAsState(if (isSelected) AppColors.Reversa else AppColors.Eco, label = "toolContent")
+    
     Column(
         modifier = Modifier
+            .width(62.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+            .border(1.5.dp, borderColor, RoundedCornerShape(14.dp))
             .clickWithSound(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(emoji, fontSize = 19.sp)
-        Text(label, fontSize = 9.sp, color = AppColors.Eco)
+        Text(emoji, fontSize = 22.sp)
+        Text(
+            text = label, 
+            fontSize = 9.sp, 
+            color = contentColor, 
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+        )
     }
 }
 
-@Composable
-private fun GridSizeChip(size: Int, isSelected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (isSelected) AppColors.Maldicion else AppColors.Sombra)
-            .clickWithSound(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-    ) {
-        Text("${size}×${size}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (isSelected) Color.White else AppColors.Eco)
-    }
-}
 
 @Composable
 private fun ShapeModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
@@ -1073,29 +1171,30 @@ private fun ShapeModeChip(label: String, selected: Boolean, onClick: () -> Unit)
 private fun IconActionButton(emoji: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(42.dp)
             .alpha(if (enabled) 1f else 0.35f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(AppColors.Sombra)
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppColors.Dominio.copy(alpha = 0.5f))
+            .border(1.dp, AppColors.Eco.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
             .then(
                 if (enabled) Modifier.clickWithSound(onClick = onClick)
                 else Modifier
             ),
         contentAlignment = Alignment.Center
-    ) { Text(emoji, fontSize = 16.sp) }
+    ) { Text(emoji, fontSize = 18.sp) }
 }
 
 @Composable
 private fun ColorSwatchButton(color: Color, isSelected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(38.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(42.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(color)
             .border(
                 width = if (isSelected) 3.dp else 1.dp,
-                color = if (isSelected) AppColors.Tecnica else AppColors.Eco.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(10.dp)
+                color = if (isSelected) AppColors.Tecnica else AppColors.Eco.copy(alpha = 0.2f),
+                shape = RoundedCornerShape(12.dp)
             )
             .clickWithSound(onClick = onClick)
     )
@@ -1105,13 +1204,13 @@ private fun ColorSwatchButton(color: Color, isSelected: Boolean, onClick: () -> 
 private fun CustomColorButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(38.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(42.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(Brush.sweepGradient(listOf(Color(0xFFE53935), Color(0xFFFFEB3B), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFE53935))))
-            .border(1.dp, AppColors.Eco.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
+            .border(1.dp, AppColors.Eco.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
             .clickWithSound(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+    ) { Text("+", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
 }
 
 @Composable

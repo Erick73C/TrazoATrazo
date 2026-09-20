@@ -90,7 +90,9 @@ fun HomeScreen(
     onLetterClick:  () -> Unit,
     onSettingsClick: () -> Unit,
     onMyCreationsClick: () -> Unit,
-    onColoringClick: () -> Unit
+    onColoringClick: () -> Unit,
+    onCollectiblesClick: () -> Unit,
+    onBoxesClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val transparency = LocalUiTransparency.current
@@ -209,8 +211,8 @@ fun HomeScreen(
                         onMyCreationsClick = onMyCreationsClick,
                         onDrawingsClick = { showCategories = true },
                         onColoringClick = onColoringClick,
-                        onGardenClick = {},
-                        onCollectiblesClick = {},
+                        onCollectiblesClick = onCollectiblesClick,
+                        onBoxesClick = onBoxesClick,
                         transparency = transparency
                     )
                 } else {
@@ -365,7 +367,7 @@ private fun HomeHeader(
                     }
 
                     Text(
-                        text     = "V 5.1",
+                        text     = "V 5.3",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color    = appColors.reversaSuave.copy(alpha = 0.6f)
@@ -426,8 +428,8 @@ private fun HomeMenu(
     animValueProvider: () -> Float,
     onMyCreationsClick: () -> Unit,
     onDrawingsClick: () -> Unit,
-    onGardenClick: () -> Unit,
     onCollectiblesClick: () -> Unit,
+    onBoxesClick: () -> Unit,
     onColoringClick: () -> Unit,
     transparency: Float = 0f
 ) {
@@ -565,7 +567,7 @@ private fun HomeMenu(
                     title = "Colorear",
                     subtitle = "Dales vida a tus trazos y relájate",
                     accentColor = Color(0xFFF43F5E), // Rojo/Rosa
-                    badgeText = "NUEVO",
+                    badgeText = "Para ti",
                     onClick = onColoringClick,
                     transparency = transparency
                 )
@@ -577,12 +579,12 @@ private fun HomeMenu(
             ) {
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
-                    imageRes = R.drawable.icono_gardin_home,
-                    title = "Jardín",
-                    subtitle = "Tus dibujos en un jardín",
+                    imageRes = R.drawable.ic_launcher_foreground, // Temporaly use a generic icon or find a better one
+                    title = "Cajas",
+                    subtitle = "Consigue nuevas figuras",
                     accentColor = Color(0xFFA855F7), // Violeta
-                    badgeText = "PRÓXIMAMENTE",
-                    onClick = onGardenClick,
+                    badgeText = "TEST",
+                    onClick = onBoxesClick,
                     transparency = transparency
                 )
                 MenuSmallButton(
@@ -591,7 +593,7 @@ private fun HomeMenu(
                     title = "Colección",
                     subtitle = "Descubre nuevas figuritas",
                     accentColor = Color(0xFF38BDF8), // Celeste
-                    badgeText = "PRÓXIMAMENTE",
+                    badgeText = "V 1.0",
                     onClick = onCollectiblesClick,
                     transparency = transparency
                 )

@@ -1,0 +1,139 @@
+package com.example.trazoatrazo.presentation.collectibles
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.trazoatrazo.ui.theme.AppColors
+
+@Composable
+fun CollectionShelfScreen(
+    viewModel:          CollectionViewModel,
+    onBack:             () -> Unit,
+    onCollectionClick:  (collectionId: String) -> Unit
+) {
+    val state by viewModel.listState.collectAsStateWithLifecycle()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppColors.Vacio)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+
+            // ── Header simple ──────────────────────────────────────────────
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 52.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AppColors.Sombra)
+                        .clickable { onBack() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text("← Atrás", fontSize = 13.sp, color = AppColors.ReversaSuave)
+                }
+
+                Text(
+                    text       = "Colecciones",
+                    fontSize   = 19.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color      = AppColors.Reversa,
+                    modifier   = Modifier.weight(1f).padding(start = 12.dp)
+                )
+            }
+
+            // ── Lista de colecciones ────────────────────────────────────────
+            if (state.collections.isEmpty() && !state.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Aún no hay colecciones", color = AppColors.Eco, fontSize = 13.sp)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(state.collections, key = { it.collection.id }) { item ->
+                        CollectionRow(
+                            item    = item,
+                            onClick = { onCollectionClick(item.collection.id) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollectionRow(
+    item:    CollectionUiItem,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppColors.Sombra)
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(item.collection.emoji, fontSize = 28.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text       = item.collection.title,
+                    fontSize   = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color      = AppColors.Reversa
+                )
+                Text(
+                    text     = item.collection.franchise,
+                    fontSize = 11.sp,
+                    color    = AppColors.Eco
+                )
+            }
+            Text(
+                text       = "${item.unlockedCount}/${item.totalCount}",
+                fontSize   = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color      = AppColors.Tecnica
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        val progress = if (item.totalCount > 0) item.unlockedCount / item.totalCount.toFloat() else 0f
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color       = AppColors.Maldicion,
+            trackColor  = AppColors.Dominio
+        )
+    }
+}

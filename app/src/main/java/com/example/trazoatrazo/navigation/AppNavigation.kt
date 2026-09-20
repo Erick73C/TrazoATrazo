@@ -68,6 +68,12 @@ import com.example.trazoatrazo.presentation.loading.AppLoadingScreen
 import com.example.trazoatrazo.drawings.special.ColoringEditorScreen
 import com.example.trazoatrazo.presentation.coloring.ColoringListScreen
 import com.example.trazoatrazo.presentation.coloring.ColoringViewModel
+import com.example.trazoatrazo.presentation.collectibles.CollectionShelfScreen
+import com.example.trazoatrazo.presentation.collectibles.CollectionDetailScreen
+import com.example.trazoatrazo.presentation.collectibles.CollectionViewModel
+import com.example.trazoatrazo.presentation.collectibles.BoxesInventoryScreen
+import com.example.trazoatrazo.presentation.collectibles.BoxOpeningScreen
+import com.example.trazoatrazo.presentation.collectibles.BoxViewModel
 @Composable
 fun AppNavigation(
     navController: NavHostController = rememberNavController()
@@ -81,6 +87,8 @@ fun AppNavigation(
     val pixelArtViewModel: PixelArtViewModel = viewModel()
     val appUsageViewModel: AppUsageViewModel = viewModel()
     val coloringViewModel: ColoringViewModel = viewModel()
+    val collectionViewModel: CollectionViewModel = viewModel()
+    val boxViewModel: BoxViewModel = viewModel()
 
     // Evita que themeReady (que suele llegar rápido) corte la animación
     // a medio camino.
@@ -113,7 +121,53 @@ fun AppNavigation(
                         onLetterClick = { navController.navigate(Routes.LETTER) },
                         onSettingsClick = { navController.navigate(Routes.SETTINGS) },
                         onMyCreationsClick = { navController.navigate(Routes.MY_CREATIONS) },
-                        onColoringClick = { navController.navigate(Routes.COLORING_LIST)}
+                        onColoringClick = { navController.navigate(Routes.COLORING_LIST)},
+                        onCollectiblesClick = { navController.navigate(Routes.COLLECTIBLES) },
+                        onBoxesClick = { navController.navigate(Routes.BOXES) }
+                    )
+                }
+
+                composable(Routes.COLLECTIBLES) {
+                    CollectionShelfScreen(
+                        viewModel = collectionViewModel,
+                        onBack = { navController.popBackStack() },
+                        onCollectionClick = { collectionId ->
+                            navController.navigate(Routes.collectionDetail(collectionId))
+                        }
+                    )
+                }
+
+                composable(
+                    route     = Routes.COLLECTION_DETAIL,
+                    arguments = listOf(navArgument("collectionId") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val collectionId = backStackEntry.arguments?.getString("collectionId") ?: ""
+                    CollectionDetailScreen(
+                        collectionId = collectionId,
+                        viewModel    = collectionViewModel,
+                        onBack       = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.BOXES) {
+                    BoxesInventoryScreen(
+                        viewModel = boxViewModel,
+                        onBack    = { navController.popBackStack() },
+                        onOpenBox = { boxId ->
+                            navController.navigate(Routes.boxOpening(boxId))
+                        }
+                    )
+                }
+
+                composable(
+                    route     = Routes.BOX_OPENING,
+                    arguments = listOf(navArgument("boxId") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val boxId = backStackEntry.arguments?.getString("boxId") ?: ""
+                    BoxOpeningScreen(
+                        boxId     = boxId,
+                        viewModel = boxViewModel,
+                        onBack    = { navController.popBackStack() }
                     )
                 }
 

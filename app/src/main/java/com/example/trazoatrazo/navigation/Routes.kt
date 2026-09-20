@@ -14,9 +14,10 @@ object Routes {
     const val LETTER_CONTENT = "letter_content"
 
     const val MY_CREATIONS = "my_creations"
-    const val COLORING     = "coloring"
     const val GARDEN       = "garden"
     const val COLLECTIBLES = "collectibles"
+
+    const val BOXES = "boxes"
 
     const val PIXEL_EDITOR_NEW  = "pixel_editor_new"
 
@@ -27,10 +28,17 @@ object Routes {
     const val COLORING_LIST = "coloring_list"
     const val COLORING_EDITOR = "coloring_editor/{drawingId}"
 
+    const val COLLECTION_DETAIL = "collection_detail/{collectionId}"
+
+    const val BOX_OPENING = "box_opening/{boxId}"
     fun coloringEditor(drawingId: String) = "coloring_editor/$drawingId"
 
     fun pixelEditorEdit(artworkId: String) = "pixel_editor_edit/$artworkId"
     fun pixelReplay(artworkId: String) = "pixel_replay/$artworkId"
+
+    fun collectionDetail(collectionId: String) = "collection_detail/$collectionId"
+
+    fun boxOpening(boxId: String) = "box_opening/$boxId"
 
     // ── Categorías ───────────────────────────────────────────────────────────
     object Category {

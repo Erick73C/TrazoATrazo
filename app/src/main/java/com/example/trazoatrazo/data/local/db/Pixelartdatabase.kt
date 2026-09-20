@@ -7,8 +7,10 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.trazoatrazo.data.local.dao.ColoringDrawingDao
+import com.example.trazoatrazo.data.local.dao.FigureInventoryDao
 import com.example.trazoatrazo.data.local.dao.PixelDrawingDao
 import com.example.trazoatrazo.data.local.entity.ColoringDrawingEntity
+import com.example.trazoatrazo.data.local.entity.FigureInventoryEntity
 import com.example.trazoatrazo.data.local.entity.PixelDrawingEntity
 import com.example.trazoatrazo.data.local.entity.StrokeEntity
 
@@ -37,15 +39,17 @@ import com.example.trazoatrazo.data.local.entity.StrokeEntity
     entities = [
         PixelDrawingEntity::class,
         StrokeEntity::class,
-        ColoringDrawingEntity::class
+        ColoringDrawingEntity::class,
+        FigureInventoryEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class PixelArtDatabase : RoomDatabase() {
 
     abstract fun pixelDrawingDao(): PixelDrawingDao
     abstract fun coloringDrawingDao(): ColoringDrawingDao
+    abstract fun figureInventoryDao(): FigureInventoryDao
 
     companion object {
         @Volatile
@@ -84,6 +88,30 @@ abstract class PixelArtDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 2 → 3: agrega ÚNICAMENTE la tabla `figure_inventory`.
+         * No toca `pixel_drawings`, `drawing_strokes` ni `coloring_progress` —
+         * mismo criterio que [MIGRATION_1_2].
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `figure_inventory` (
+                        `figureId` TEXT NOT NULL,
+                        `variantId` TEXT NOT NULL DEFAULT 'base',
+                        `starLevel` INTEGER NOT NULL,
+                        `timesObtained` INTEGER NOT NULL,
+                        `firstObtainedAt` INTEGER NOT NULL,
+                        `lastObtainedAt` INTEGER NOT NULL,
+                        `isFavorite` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`figureId`, `variantId`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): PixelArtDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -91,7 +119,7 @@ abstract class PixelArtDatabase : RoomDatabase() {
                     PixelArtDatabase::class.java,
                     "pixel_art.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     // Red de seguridad SOLO para casos no cubiertos por
                     // una migración explícita (ej. saltar de v1 a v3 sin
                     // pasar por v2). Con MIGRATION_1_2 declarada arriba,
