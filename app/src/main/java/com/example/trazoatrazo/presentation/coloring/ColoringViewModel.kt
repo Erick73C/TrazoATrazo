@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.trazoatrazo.domain.model.starsFor
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 
 // ── Estado de la lista/catálogo ────────────────────────────────────────────
 
@@ -33,16 +36,16 @@ import kotlinx.coroutines.launch
  */
 @Immutable
 data class ColoringDrawingUiItem(
-    val drawing:      ColoringDrawing,
-    val progress:     ColoringProgress,
-    val isUnlocked:   Boolean
+    val drawing: ColoringDrawing,
+    val progress: ColoringProgress,
+    val isUnlocked: Boolean
 ) {
     val isCompleted: Boolean get() = progress.isCompleted
     val progressPercent: Int get() = progress.progressPercent(drawing.totalRegions)
 }
 
 data class ColoringListUiState(
-    val items:     List<ColoringDrawingUiItem> = emptyList(),
+    val items: List<ColoringDrawingUiItem> = emptyList(),
     val isLoading: Boolean = true
 )
 
@@ -55,19 +58,19 @@ data class ColoringListUiState(
  * `HomeScreen`.
  */
 sealed class ColoringTapFeedback {
-    data class Correct(val regionId: Int)   : ColoringTapFeedback()
+    data class Correct(val regionId: Int) : ColoringTapFeedback()
     data class Incorrect(val regionId: Int) : ColoringTapFeedback()
 }
 
 data class ColoringEditorUiState(
-    val drawing:            ColoringDrawing? = null,
-    val progress:           ColoringProgress = ColoringProgress(drawingId = ""),
+    val drawing: ColoringDrawing? = null,
+    val progress: ColoringProgress = ColoringProgress(drawingId = ""),
     val selectedColorNumber: Int? = null,
-    val showNumbers:        Boolean = true,
-    val hintActive:         Boolean = false,
-    val lastTapFeedback:    ColoringTapFeedback? = null,
-    val justCompleted:      Boolean = false,
-    val isLoading:          Boolean = true
+    val showNumbers: Boolean = true,
+    val hintActive: Boolean = false,
+    val lastTapFeedback: ColoringTapFeedback? = null,
+    val justCompleted: Boolean = false,
+    val isLoading: Boolean = true
 ) {
     val totalRegions: Int get() = drawing?.totalRegions ?: 0
     val progressPercent: Int get() = progress.progressPercent(totalRegions)
@@ -76,6 +79,16 @@ data class ColoringEditorUiState(
 // ── ViewModel ────────────────────────────────────────────────────────────
 
 class ColoringViewModel(application: Application) : AndroidViewModel(application) {
+
+    private var persistJob: Job? = null
+
+    private fun persistProgress(progress: ColoringProgress, immediate: Boolean = false) {
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch {
+            if (!immediate) delay(400)
+            repository.saveProgress(progress)
+        }
+    }
 
     private val repository = ColoringRepository(
         PixelArtDatabase.getInstance(application).coloringDrawingDao()
@@ -94,20 +107,21 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
         repository.observeAllProgress()
             .combine(MutableStateFlow(coloringCatalog)) { progressMap, catalog ->
                 val items = catalog.map { drawing ->
-                    val progress = progressMap[drawing.id] ?: ColoringProgress(drawingId = drawing.id)
+                    val progress =
+                        progressMap[drawing.id] ?: ColoringProgress(drawingId = drawing.id)
                     val previousCompleted = drawing.requiredPreviousId
                         ?.let { progressMap[it]?.isCompleted == true }
                         ?: true
                     ColoringDrawingUiItem(
-                        drawing    = drawing,
-                        progress   = progress,
+                        drawing = drawing,
+                        progress = progress,
                         isUnlocked = previousCompleted // la racha se aplica después, en la UI
                     )
                 }
                 ColoringListUiState(items = items, isLoading = false)
             }
             .stateIn(
-                scope   = viewModelScope,
+                scope = viewModelScope,
                 started = SharingStarted.Eagerly,
                 initialValue = ColoringListUiState()
             )
@@ -124,20 +138,15 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
      */
     fun loadDrawing(drawingId: String) {
         _editorState.value = ColoringEditorUiState(isLoading = true)
-
         val drawing = coloringCatalogById[drawingId] ?: run {
-            _editorState.value = ColoringEditorUiState(isLoading = false)
-            return
+            _editorState.value = ColoringEditorUiState(isLoading = false); return
         }
-
         viewModelScope.launch {
+            persistJob?.join()                       // espera el guardado pendiente
             repository.ensureStarted(drawingId)
             val progress = repository.getProgress(drawingId)
-            _editorState.value = ColoringEditorUiState(
-                drawing  = drawing,
-                progress = progress,
-                isLoading = false
-            )
+            _editorState.value =
+                ColoringEditorUiState(drawing = drawing, progress = progress, isLoading = false)
         }
     }
 
@@ -186,45 +195,57 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
      * - Compara [ColoringRegion.correctColorNumber] contra el color activo
      *   y delega en el [ColoringRepository] correspondiente.
      */
-    fun onRegionTapped(regionId: Int) {
+    fun onRegionTapped(regionId: Int, isDrag: Boolean = false) {
         val state = _editorState.value
         val drawing = state.drawing ?: return
         val selected = state.selectedColorNumber ?: return
+        val current = state.progress
 
-        if (regionId in state.progress.coloredRegionIds) return
-
+        if (regionId in current.coloredRegionIds) return
         val region = drawing.regions.firstOrNull { it.id == regionId } ?: return
+        val now = System.currentTimeMillis()
 
-        viewModelScope.launch {
-            if (region.correctColorNumber == selected) {
-                val updated = repository.markRegionColored(
-                    drawingId    = drawing.id,
-                    regionId     = regionId,
-                    totalRegions = drawing.totalRegions
+        if (region.correctColorNumber == selected) {
+            val colored = current.coloredRegionIds + regionId
+            val correct = current.correctAttempts + 1
+            val done = colored.size >= drawing.totalRegions
+            val updated = current.copy(
+                coloredRegionIds = colored,
+                correctAttempts = correct,
+                completedAt = if (done) now else current.completedAt,
+                starsEarned = if (done)
+                    starsFor(correct.toFloat() / (correct + current.incorrectAttempts))
+                else current.starsEarned,
+                updatedAt = now
+            )
+            _editorState.update {
+                it.copy(
+                    progress = updated,
+                    lastTapFeedback = ColoringTapFeedback.Correct(regionId),
+                    justCompleted = !current.isCompleted && updated.isCompleted
                 )
-                val wasCompleted = state.progress.isCompleted
-                _editorState.update {
-                    it.copy(
-                        progress        = updated,
-                        lastTapFeedback = ColoringTapFeedback.Correct(regionId),
-                        justCompleted   = !wasCompleted && updated.isCompleted
-                    )
-                }
-            } else {
-                val updated = repository.markIncorrectAttempt(drawing.id)
-                _editorState.update {
-                    it.copy(
-                        progress        = updated,
-                        lastTapFeedback = ColoringTapFeedback.Incorrect(regionId)
-                    )
-                }
             }
+            persistProgress(updated, immediate = done)
+        } else {
+            if (isDrag) return          // arrastrar sobre otras celdas no penaliza
+            val updated = current.copy(
+                incorrectAttempts = current.incorrectAttempts + 1,
+                updatedAt = now
+            )
+            _editorState.update {
+                it.copy(
+                    progress = updated,
+                    lastTapFeedback = ColoringTapFeedback.Incorrect(regionId)
+                )
+            }
+            persistProgress(updated)
         }
     }
 
     /** Reinicia el progreso del dibujo actual (borra Room y recarga en blanco). */
     fun resetCurrentDrawing() {
         val drawingId = _editorState.value.drawing?.id ?: return
+        persistJob?.cancel()                         // evita que un guardado viejo reviva el progreso
         viewModelScope.launch {
             repository.resetProgress(drawingId)
             loadDrawing(drawingId)

@@ -415,8 +415,9 @@ private fun ColoringDrawingPreview(
                 }
             }
             ColoringRenderMode.PIXEL_GRID -> {
-                val cellW = scaleX / drawing.gridWidth
-                val cellH = scaleY / drawing.gridHeight
+                val cell = minOf(scaleX / drawing.gridWidth, scaleY / drawing.gridHeight)
+                val offX = (scaleX - cell * drawing.gridWidth) / 2f
+                val offY = (scaleY - cell * drawing.gridHeight) / 2f
                 drawing.regions.forEach { region ->
                     val color = when {
                         isLocked -> lockedGray
@@ -426,15 +427,15 @@ private fun ColoringDrawingPreview(
 
                     drawRect(
                         color = color,
-                        topLeft = Offset(region.cellCol * cellW, region.cellRow * cellH),
-                        size = Size(cellW, cellH)
+                        topLeft = Offset(offX + region.cellCol * cell, offY + region.cellRow * cell),
+                        size    = Size(cell, cell)
                     )
                     
                     // Contorno sutil para las celdas en el preview
                     drawRect(
                         color = outlineColor,
-                        topLeft = Offset(region.cellCol * cellW, region.cellRow * cellH),
-                        size = Size(cellW, cellH),
+                        topLeft = Offset(offX + region.cellCol * cell, offY + region.cellRow * cell),
+                        size    = Size(cell, cell),
                         style = Stroke(width = 0.5.dp.toPx())
                     )
                 }
@@ -448,7 +449,7 @@ private fun StarsRow(stars: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         repeat(3) { i ->
             Text(
-                text = if (i < stars) "⭐" else "⭐",
+                text = "⭐",
                 fontSize = 12.sp,
                 modifier = Modifier.alpha(if (i < stars) 1f else 0.2f)
             )

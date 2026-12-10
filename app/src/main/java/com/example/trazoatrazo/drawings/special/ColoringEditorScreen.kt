@@ -113,12 +113,14 @@ fun ColoringEditorScreen(
         }
     }
 
-    val hintPulse by rememberInfiniteTransition(label = "hint").animateFloat(
-        initialValue  = 0.35f,
-        targetValue   = 0.85f,
-        animationSpec = infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "hintPulse"
-    )
+    val hintPulse = if (state.hintActive) {
+        rememberInfiniteTransition(label = "hint").animateFloat(
+            initialValue  = 0.35f,
+            targetValue   = 0.85f,
+            animationSpec = infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "hintPulse"
+        ).value
+    } else 0f
 
     Box(
         modifier = Modifier
@@ -212,7 +214,7 @@ fun ColoringEditorScreen(
                                             val hit = hitRegionId(change.position, size.toSize(), drawing)
                                             if (hit != null && hit != lastActedRegionId) {
                                                 lastActedRegionId = hit
-                                                viewModel.onRegionTapped(hit)
+                                                viewModel.onRegionTapped(hit, isDrag = true)
                                             }
                                             change.consume()
                                         }
@@ -324,13 +326,15 @@ private fun hitRegionId(
             }?.id
         }
         ColoringRenderMode.PIXEL_GRID -> {
-            val gw = drawing.gridWidth.coerceAtLeast(1)
-            val gh = drawing.gridHeight.coerceAtLeast(1)
-            val col = (nx * gw).toInt().coerceIn(0, gw - 1)
-            val row = (ny * gh).toInt().coerceIn(0, gh - 1)
-            drawing.regions.firstOrNull { region ->
-                region.cellRow == row && region.cellCol == col
-            }?.id
+            val gw   = drawing.gridWidth.coerceAtLeast(1)
+            val gh   = drawing.gridHeight.coerceAtLeast(1)
+            val cell = minOf(canvasSize.width / gw, canvasSize.height / gh)
+            val offX = (canvasSize.width  - cell * gw) / 2f
+            val offY = (canvasSize.height - cell * gh) / 2f
+            val col  = kotlin.math.floor((position.x - offX) / cell).toInt()
+            val row  = kotlin.math.floor((position.y - offY) / cell).toInt()
+            if (col !in 0 until gw || row !in 0 until gh) return null
+            drawing.regions.firstOrNull { it.cellRow == row && it.cellCol == col }?.id
         }
     }
 }
@@ -394,20 +398,20 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegion
     textMeasurer:   androidx.compose.ui.text.TextMeasurer,
     layoutCache:    MutableMap<Int, TextLayoutResult>
 ) {
-    val cellW = size.width / gridWidth
-    val cellH = size.height / gridHeight
+    val cell = minOf(size.width / gridWidth, size.height / gridHeight)
+    val offX = (size.width  - cell * gridWidth)  / 2f
+    val offY = (size.height - cell * gridHeight) / 2f
 
     // 1. Fondo base (opcional: podrías dibujar un rect grande, pero aquí hay celdas vacías id=0)
     // Para optimizar, podríamos agrupar por color, pero al ser interactivo es complejo.
 
     regions.forEach { region ->
-        val isColored = region.id in coloredIds
+        val isColored   = region.id in coloredIds
         val regionColor = paletteColorOf(region.correctColorNumber) ?: UncoloredFill
-
-        val left = region.cellCol * cellW
-        val top  = region.cellRow * cellH
+        val left = offX + region.cellCol * cell
+        val top  = offY + region.cellRow * cell
         val cellOffset = Offset(left, top)
-        val cellSize   = Size(cellW, cellH)
+        val cellSize   = Size(cell, cell)
 
         drawRect(
             color   = if (isColored) regionColor else UncoloredFill,
@@ -436,9 +440,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegion
             drawRegionNumber(
                 textMeasurer = textMeasurer,
                 number       = region.correctColorNumber,
-                centerX      = left + cellW / 2f,
-                centerY      = top + cellH / 2f,
-                fontSize     = (cellH.coerceAtMost(cellW) * 0.42f).toSp(),
+                centerX      = left + cell / 2f,
+                centerY      = top + cell / 2f,
+                fontSize     = (cell * 0.42f).toSp(),
                 layoutCache  = layoutCache
             )
         }
@@ -446,12 +450,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelGridRegion
 
     // Líneas de cuadrícula — se dibujan una sola vez, encima de todas las celdas
     for (i in 0..gridWidth) {
-        val x = i * cellW
-        drawLine(GridLineColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+        val x = offX + i * cell
+        drawLine(GridLineColor, Offset(x, offY), Offset(x, offY + cell * gridHeight), strokeWidth = 1f)
     }
     for (j in 0..gridHeight) {
-        val y = j * cellH
-        drawLine(GridLineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+        val y = offY + j * cell
+        drawLine(GridLineColor, Offset(offX, y), Offset(offX + cell * gridWidth, y), strokeWidth = 1f)
     }
 }
 

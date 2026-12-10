@@ -2,13 +2,29 @@ package com.example.trazoatrazo.domain.data
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import com.example.trazoatrazo.data.local.repository.ColoringRepository
 import com.example.trazoatrazo.domain.model.ColoringCategory
 import com.example.trazoatrazo.domain.model.ColoringDrawing
 import com.example.trazoatrazo.domain.model.ColoringPalette
 import com.example.trazoatrazo.domain.model.ColoringPaletteColor
 import com.example.trazoatrazo.domain.model.ColoringRegion
 import com.example.trazoatrazo.domain.model.ColoringRenderMode
+
+
+
+/** Ajusta gridWidth/gridHeight al contenido real y recorta márgenes vacíos.
+ *  Los ids de región no cambian, así que el progreso guardado sigue válido. */
+private fun ColoringDrawing.autoFitGrid(): ColoringDrawing {
+    if (renderMode != ColoringRenderMode.PIXEL_GRID || regions.isEmpty()) return this
+    val minR = regions.minOf { it.cellRow }
+    val maxR = regions.maxOf { it.cellRow }
+    val minC = regions.minOf { it.cellCol }
+    val maxC = regions.maxOf { it.cellCol }
+    return copy(
+        regions    = regions.map { it.copy(cellRow = it.cellRow - minR, cellCol = it.cellCol - minC) },
+        gridWidth  = maxC - minC + 1,
+        gridHeight = maxR - minR + 1
+    )
+}
 
 /**
  * Catálogo estático de dibujos para colorear — mismo patrón que
@@ -1393,7 +1409,7 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     rose,
     snoopy
     // Próximos dibujos se agregan aquí, uno por línea.
-)
+).map { it.autoFitGrid() }
 
 /** Índice por categoría — evita recorrer todo el catálogo por cada tab de la UI. */
 val coloringCatalogByCategory: Map<ColoringCategory, List<ColoringDrawing>> by lazy {

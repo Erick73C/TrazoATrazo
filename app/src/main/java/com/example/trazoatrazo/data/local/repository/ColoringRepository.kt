@@ -1,8 +1,5 @@
 package com.example.trazoatrazo.data.local.repository
 
-import android.R
-
-
 import com.example.trazoatrazo.data.local.dao.ColoringDrawingDao
 import com.example.trazoatrazo.data.local.entity.ColoringDrawingEntity
 import com.example.trazoatrazo.domain.model.ColoringProgress
@@ -31,6 +28,10 @@ class ColoringRepository(private val dao: ColoringDrawingDao) {
         dao.observeAllProgress().map { list ->
             list.associate { it.drawingId to it.toDomain() }
         }
+
+    suspend fun saveProgress(progress: ColoringProgress) {
+        dao.upsertProgress(progress.toEntity())
+    }
 
     // ── Escritura ────────────────────────────────────────────────────────────
 
