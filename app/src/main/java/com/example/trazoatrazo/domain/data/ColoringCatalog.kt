@@ -1114,6 +1114,263 @@ private val plipup = ColoringDrawing(
     gridHeight = 20
 )
 
+//Gatito con fresa
+
+private val catberriPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF000000),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFDA5D5E),
+            label = "Rojo cabello"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFF6AB36B),
+            label = "Verde hojas"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFFEDCF50),
+            label = "Amarillo semillas"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFFFFFFFF),
+            label = "Blanco rostro"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFFF2B2CC),
+            label = "Rosa mejillas"
+        ),
+        ColoringPaletteColor(
+            number = 7,
+            color = Color(0xFF858585),
+            label = "Gris detalles"
+        )
+    )
+)
+
+private val catberriGrid = listOf(
+    "000000000000110000000000",
+    "000000000001331000000000",
+    "000000000111331110000000",
+    "000000001333333331000000",
+    "000000011133333110000000",
+    "000000122133133121100000",
+    "000001242211211222210000",
+    "000012222222222422421000",
+    "000122222422222222222100",
+    "000122422222422222222100",
+    "001222222222222222222100",
+    "001222211111112242224210",
+    "001222157575751122222210",
+    "012421557575755512422210",
+    "012215555555555551222210",
+    "012215555555555555122210",
+    "012115555555555555112410",
+    "014210115555555115122210",
+    "012110115151515115112100",
+    "001216655515155566122100",
+    "000110555555555551211000",
+    "000001155555555112100110",
+    "000010515555551551101710",
+    "000001515555555151110710",
+    "000001555555555555170100",
+    "000001555555555555171000",
+    "000001051111111551110000",
+    "000000110000000110000000"
+)
+
+private val catberri = ColoringDrawing(
+    id = "catberri",
+    title = "cat in strawberry ",
+    category = ColoringCategory.ANIMALS,
+    thumbnailEmoji = "🍓",
+    palette = catberriPalette,
+    regions = regionsFromGrid(catberriGrid),
+    renderMode = ColoringRenderMode.PIXEL_GRID,
+    gridWidth = 24,
+    gridHeight = 28
+)
+
+
+//Rosa
+private val rosePalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF121C1C),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFCC3D2D),
+            label = "Rojo pétalos"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFA02F2D),
+            label = "Rojo medio pétalos"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFF7C2122),
+            label = "Rojo oscuro sombras"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFF400E0F),
+            label = "Vino centro de rosa"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFF051203),
+            label = "Verde oscuro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 7,
+            color = Color(0xFF2E5D24),
+            label = "Verde hojas y tallo"
+        ),
+        ColoringPaletteColor(
+            number = 8,
+            color = Color(0xFF658C2E),
+            label = "Verde claro detalles"
+        ),
+        ColoringPaletteColor(
+            number = 9,
+            color = Color(0xFFF9F2EA),
+            label = "Beige fondo"
+        )
+    )
+)
+
+private val roseGrid = listOf(
+    "99999999991111199999999",
+    "99999911112244411999999",
+    "99991112222455555511999",
+    "99991222225552225553199",
+    "99991222245225525553319",
+    "99111522245225225553319",
+    "99124552245225555253319",
+    "99124455245522222253319",
+    "99124445224455525553199",
+    "99912245522445555535319",
+    "99996244555234453355319",
+    "99996224445554455553319",
+    "99996622444455435333319",
+    "99999622244445555333699",
+    "99999666222244533366699",
+    "99999996652224666669999",
+    "99999999666676619999999",
+    "99999999996676699999999",
+    "99666669999186999999999",
+    "99677866699186966666699",
+    "99667788869186968886699",
+    "99966778886189668776999",
+    "99996677886686688766999",
+    "99999667778686887769999",
+    "99999966666887776669999",
+    "99999999996686666999999",
+    "99999999999679999999999",
+    "99999999999679999999999"
+)
+
+private val rose = ColoringDrawing(
+    id = "rose",
+    title = "Rosa",
+    category = ColoringCategory.FLOWERS,
+    thumbnailEmoji = "🌹",
+    palette = rosePalette,
+    regions = regionsFromGrid(roseGrid),
+    renderMode = ColoringRenderMode.PIXEL_GRID,
+    gridWidth = 23,
+    gridHeight = 28
+)
+
+//Snoopy
+private val SnoopyPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF211A95),
+            label = "Azul oscuro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFBBF4F7),
+            label = "Celeste fondo"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFFBE819),
+            label = "Amarillo pétalos"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFF36D94A),
+            label = "Verde hojas"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFFFFFFFF),
+            label = "Blanco cuerpo"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFFFAA23A),
+            label = "Naranja centro flor"
+        )
+    )
+)
+
+private val snoopyGrid = listOf(
+    "2222222222222222222222221122222222",
+    "2222222222222222222211213312112222",
+    "2222222221111112222133163311331222",
+    "2222222115555551122133363363331222",
+    "2222222155555555512213363633363122",
+    "2222111555555555512113111133633312",
+    "2221555551555555551331666611333312",
+    "2215555555155555151116663661331122",
+    "2115555555555551115116366361612222",
+    "2115555555555551115116366361331122",
+    "2215555555555511115116636661333312",
+    "2221555555555511115131666613633312",
+    "2222115555555511155113111163311122",
+    "2222211111551155551133363363331222",
+    "2222211415551211115133113361331222",
+    "2222144115151222141111213312112222",
+    "2221411155151122144412221122222222",
+    "2214155151551122214441222222222222",
+    "2141211551551111221141222222222222",
+    "2112221555115155122212222222222222",
+    "2222111555555555122222222222222222",
+    "2221555155111551222222222222222222",
+    "2222155551215551222222222222222222",
+    "2222211551215512222222222222222222",
+    "2222222112221122222222222222222222"
+)
+
+
+private val snoopy = ColoringDrawing(
+    id = "snoopy",
+    title = "Snoopy",
+    category = ColoringCategory.ANIMALS,
+    thumbnailEmoji = "🐶",
+    palette = SnoopyPalette,
+    regions = regionsFromGrid(snoopyGrid),
+    renderMode = ColoringRenderMode.PIXEL_GRID,
+    gridWidth = 33,
+    gridHeight = 25
+)
+
 // ── Catálogo completo ───────────────────────────────────────────────────────
 val coloringCatalog: List<ColoringDrawing> = listOf(
     florSimple,
@@ -1131,7 +1388,10 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     lunaKirby,
     MarioBross,
     perri,
-    plipup
+    plipup,
+    catberri,
+    rose,
+    snoopy
     // Próximos dibujos se agregan aquí, uno por línea.
 )
 

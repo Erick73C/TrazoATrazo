@@ -33,7 +33,7 @@ val specialEventsList: List<SpecialEvent> = listOf(
         extraWelcomeMessages = listOf(
             "🎆 Que este nuevo año te traiga muchas cosas bonitas",
             "✨ Un año nuevo, nuevas oportunidades",
-            "🥂 Feliz año nuevo, que todo te salga increíble"
+            "🥂 Feliz Año Nuevo, que todo te salga increíble"
         )
     ),
 
@@ -65,13 +65,19 @@ val specialEventsList: List<SpecialEvent> = listOf(
         accentColor   = Color(0xFFF59E0B),   // ámbar cálido (reutilizado de tema Ámbar)
         particleType  = SpecialParticleType.SPARKLE,
         bannerEmoji   = "🎂",
-        bannerMessage = "¡Feliz cumpleaños! que te la pases super bien 🎂🥳🥳",
+        bannerMessage = "¡Feliz cumpleañoooooooooooos! Que te la pases súper bien 🎂🥳🥳",
         extraWelcomeMessages = listOf(
-            "🎂 ¡Feliz cumpleaños! tkm",
+            "🎂 ¡Feliz cumpleañooooooos! TKM",
             "🫂 Te mando un abrazo muy grande, que te la pases muy bonito",
-            "🎉 Espero que cumplas muchos años mas",
+            "🎉 Espero que cumplas muchos años más",
             "🎈 Que se cumplan todos tus deseos",
-            "🎂 Me guardas un pedaso de pastel jajaja"
+            "🎂 Me guardas un pedazo de pastel jajaja",
+            "✨ Espero que tengas un muy bonito día, que te la pases muy bien",
+            "🎁 Esta app es un pequeño regalo que te quise dar como regalo de cumpleaños",
+            "🌻 ¿Te acuerdas de que el primer regalo de cumpleaños que te di fue un girasol programado? jajaja",
+            "🤍 Eres una gran amiga y gran persona, mereces todo lo bonito que te pase. Tuve la grandísima suerte de conocerte",
+            "😊 Para mí, siempre serás de mis mejores amistades. ¡Te quiero muchísimo!",
+            "😀 No encuentro las palabras indicadas para decirte lo mucho que me importas. Eres una amistad muy bonita para mí, así que por eso te hice esta app :)"
         ),
         temporaryDrawingId         = Routes.Drawings.BIRTHDAY_CAKE,
         temporaryDrawingCategoryId = Routes.Category.SPECIAL
@@ -89,8 +95,8 @@ val specialEventsList: List<SpecialEvent> = listOf(
         bannerMessage = "¡Feliz Halloween! 🎃",
         extraWelcomeMessages = listOf(
             "🎃 Que tengas un Halloween muy divertido",
-            "👻 Booooo! Espero que no te haya asustado jaja",
-            "🕸️ Feliz Halloween, que te pases genial"
+            "👻 ¡Booooo! Espero que no te haya asustado jaja",
+            "🕸️ Feliz Halloween, que te la pases genial"
         )
     ),
 
@@ -105,8 +111,8 @@ val specialEventsList: List<SpecialEvent> = listOf(
         bannerEmoji   = "💘",
         bannerMessage = "¡Feliz San Valentín! 💘",
         extraWelcomeMessages = listOf(
-            "💘 Feliz día del amor y la amistad",
-            "❤️ Espero que tengas un San Valentín muy bonito",
+            "💘 Feliz Día del Amor y la Amistad",
+            "❤️ Espero que tengas un día muy bonito",
             "💌 Un día para recordar a las personas que quieres"
         ),
         temporaryDrawingId         = Routes.Drawings.HEART,
@@ -126,7 +132,7 @@ val specialEventsList: List<SpecialEvent> = listOf(
         extraWelcomeMessages = listOf(
             "🇲🇽 ¡Viva México! Feliz mes patrio",
             "🎉 Que vivas con orgullo estas fechas",
-            "🌮 Feliz día de la Independencia"
+            "🌮 Feliz Día de la Independencia"
         )
     ),
 )
