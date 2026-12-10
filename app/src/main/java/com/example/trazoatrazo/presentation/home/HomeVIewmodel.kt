@@ -80,6 +80,7 @@ data class HomeUiState(
 @Stable
 class HomeViewModel : ViewModel() {
     private companion object {
+
         val MESSAGES = listOf(
             "✨ ¡Que hoy sea un día increíble!",
             "💜 Que te vaya muy bien hoy",
@@ -93,7 +94,7 @@ class HomeViewModel : ViewModel() {
             "🎵 La vida es mejor con un poco de arte",
             "💎 Eres única e irremplazable",
             "🎨 El arte es la forma más bonita de expresarte",
-            "🤍 Te quiero mucho ",
+            "🤍 Te quiero mucho",
             "🌻 Me alegra mucho haberte conocido",
             "🤍 Siempre voy a guardar un bonito recuerdo tuyo",
             "💜 Espero que la vida te regale días muy felices",
@@ -111,9 +112,9 @@ class HomeViewModel : ViewModel() {
             "🫶 Gracias por formar parte de mi vida",
             "💎 Hay personas que dejan huellas bonitas, tú eres una de ellas",
             "🌻 Espero que siempre te vaya bonito",
-            "✏️ Trazo a trazo es un app para ti",
+            "✏️ Trazo a Trazo es una app para ti",
             "😶‍🌫️ Hay muchos errores de ortografía por la app jajaja",
-            "🎉 Es pero que si te guste la app",
+            "🎉 Espero que sí te guste la app",
             "✨ El mundo se siente más bonito con personas como tú",
             "🎀 Nunca dudes de lo especial que eres",
             "💜 Ojalá la vida te sorprenda con cosas hermosas",
@@ -121,26 +122,26 @@ class HomeViewModel : ViewModel() {
             "🤍 Siempre tendrás un lugar especial en mis recuerdos",
             "🌸 Espero que sonrías mucho hoy",
             "🦋 Sigue siendo esa persona tan linda que eres",
-            "✨ Gracias por ser tu",
+            "✨ Gracias por ser tú",
             "🍣 Hay que ir todos por makis jajaja",
             "👋 Holaaaaaaaaa",
             "🤎 Servicios T",
-            "🍗 Abajo el América ",
-            "🦅 Penal para el america",
-            "💟 Viva el Real Madrid ",
-            "📉 Enséñame a evadir impuestos porfa jajaja",
+            "🍗 Abajo el América",
+            "🦅 Penal para el América",
+            "💟 Viva el Real Madrid",
+            "📉 Enséñame a evadir impuestos, porfa jajaja",
             "👀 ¿En verdad lees esto?",
-            "🖥️ Los voy a volver a meter al itsur, pero hora a sistemas para que sean mas felices",
-            "🔘 Esta app no la pueden usar los que le van al real Madrid ",
+            "🖥️ Los voy a volver a meter al ITSUR, pero ahora a Sistemas para que sean más felices",
+            "🔘 Esta app no la pueden usar los que le van al Real Madrid",
             "👨‍🦲 App creada por erickzen :O",
             "🎮 Hay que jugar jaja",
-            "👻 Te extraño ",
+            "👻 Te extraño",
             "🍔 Te invito una hamburguesa",
-            "🤔 Como te va? ",
-            "💰 Me prestas 100000$ ? jaja",
+            "🤔 ¿Cómo te va?",
+            "💰 ¿Me prestas 100000 $? jaja",
             "🐸 Rebeck",
             "😺 Me encanta mucho hablar contigo",
-            "🤪 Barcelona mejor que el madrid :O , nunca nadie dijo jajajaja",
+            "🤪 Barcelona mejor que el Madrid :O, nunca nadie dijo jajajaja",
             "🤍 Tu amistad hizo esta etapa mucho más bonita",
             "🌻 Gracias por todos los momentos compartidos",
             "✨ Eres una de las mejores personas que he conocido",
@@ -177,7 +178,7 @@ class HomeViewModel : ViewModel() {
             "🎨 Cada dibujo en esta app fue hecho pensando en ti",
             "💻 Programar esto fue mi forma favorita de decirte que te aprecio",
             "✨ Espero que cada trazo de esta app te saque una sonrisa",
-            "🦋 Trazo a trazo",
+            "🦋 Trazo a Trazo",
             "🎁 Esta app es un pequeño rinconcito digital solo para ti",
             "🌟 ¿Ya viste el dibujo de Harley? Me costó que quedara perfecto jaja",
             "🖍️ 'Trazo a Trazo' no es solo código, es un detalle para ti",
@@ -186,30 +187,46 @@ class HomeViewModel : ViewModel() {
             "📜 Hay mensajes aquí que solo tú entenderías, búscalos",
             "💖 Espero que 'Trazo a Trazo' sea tu app favorita hoy y siempre",
             "🌝 Todos los mensajes de la app son para ti",
-            "🪷 Ojala averte conocido antes",
+            "🪷 Ojalá haberte conocido antes",
             "⭐ Tuve la suerte de conocer a alguien tan especial como tú",
-            "🐵 Te deseo que te valla muy bien en esta nueva estapa de tu vida",
-            "😸 Eres increible",
-            "🙈 Gestion es mejor que industrial",
-            "🤍 Oyeeeeeeee, Ten un muy bonito dia ",
-            "🤔 ¿Sabías que, para hacer un dibujo toma entre 4 a 7 horas? :O ",
-            "😱 Algunos de los dibujos son referencia a algo que te regale o hice para ti",
+            "🐵 Te deseo que te vaya muy bien en esta nueva etapa de tu vida",
+            "😸 Eres increíble",
+            "🙈 Gestión es mejor que Industrial",
+            "🤍 Oyeeeeeeee, ten un muy bonito día",
+            "🤔 ¿Sabías que para hacer un dibujo se toma entre 4 y 7 horas? :O",
+            "😱 Algunos de los dibujos son referencia a algo que te regalé o hice para ti",
             "😞 Se les extraña :|",
-            "🖌️ Si vas al apartado de ´mis creaciones´ podras crear tus propios dibujos ",
-            "🖍️ Si vas al apartado de ´colorear´ podras pintar un monton de dibujos diferentes",
-            "👑 Todos los dibujos que puedes colorear, son cosas que te pueden gustar",
-
-
-
-
-
-            ).let { base ->
-            base + "😯 ¿Sabías que, hay actualmente en la app ${base.size + 1} mensajes de inicio de sesión? "
+            "🖌️ Si vas al apartado de 'Mis creaciones', podrás crear tus propios dibujos",
+            "🖍️ Si vas al apartado de 'Colorear', podrás pintar un montón de dibujos diferentes",
+            "👑 Todos los dibujos que puedes colorear son cosas que te pueden gustar",
+            "💜 Nunca pienses que estás solita, porque aquí tienes a alguien que te va a apoyar en cualquier cosa",
+            "🐸 Los sueños se hacen realidad cuando nunca dejas de luchar por ellos",
+            "🤍 Hay personas que no sabías que necesitabas hasta que llegaron a tu vida, para mi tu eres una de ellas",
+            "❤️‍🩹 Siempre voy a estar agradecido contingo por todo lo que haces por mi :)",
+            "❤️ En verdad te quiero muchisimo",
+            "😁 Si un dia quieres hablar con alguien de lo que sea, Aqui estoy",
+            "😊 Si un dia te sientes mal, mira todos los mensajes que te prepare talvez te alegren :)",
+            "🤖 Pronto nuevas funciones en la app que te van a encantar ",
+            "💡 Tip: Abre la app todos los días para aumentar tu Racha 🔥 y desbloquear dibujos secretos :O",
+            "🎨 En 'Mis creaciones' puedes dibujar libremente lo que quieras y guardarlo en tu galería",
+            "🖍️ En 'Colorear' encontrarás bocetos divertidos listos para pintar",
+            "⚙️ Toca el engranaje ⚙️ arriba a la derecha para personalizar el tema de color y tipografía de la app",
+            "💌 Toca el sobre flotante de la pantalla principal para leer la carta original que te hice",
+            "🌸 En la sección de 'Dibujos' puedes explorar categorías como Flores, Cartoons, Animales y más",
+            "🔁 Al finalizar la animación de un dibujo, puedes tocar 'Repetir' para volver a verlo trazo a trazo",
+            "📷 En la pestaña 'Galería' puedes ver tu colección de fotos y recuerdos que hemos vivido",
+            "💾 En la pantalla de cualquier dibujo terminado, puedes tocar guardar para descargarlo como imagen",
+            "⏳ Algunos dibujos son Cápsulas del Tiempo que se abren automáticamente en fechas especiales",
+            "🌟 Mantén tu racha activa abriendo la app a diario para descubrir recuerdos ocultos",
+            "🖼️ En 'Mis creaciones' puedes reproducir una animación paso a paso de cómo creaste tu dibujo",
+            "🎨 Puedes cambiar el color de fondo y transparencia desde el menú de Ajustes ⚙️"
+        ).let { base ->
+            base + "😯 ¿Sabías que actualmente hay ${base.size + 1} mensajes de inicio de sesión?"
         }
     }
 
 
-    private val _uiState = MutableStateFlow(
+        private val _uiState = MutableStateFlow(
         HomeUiState(
             welcomeMessage = MESSAGES.random(),
             tabs = listOf(

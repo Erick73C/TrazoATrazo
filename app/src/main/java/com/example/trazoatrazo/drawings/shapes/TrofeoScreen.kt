@@ -73,8 +73,8 @@ fun TrofeoScreen(onBack: () -> Unit) {
         ) {
             drawInovatecTrophy(
                 centerX = size.width / 2,
-                centerY = size.height / 2.0f,
-                scale = 1.9f,
+                centerY = size.height * 0.44f,
+                scale = 1.65f,
                 progress = drawProgress.value,
                 textMeasurer = textMeasurer
             )
@@ -95,6 +95,8 @@ fun TrofeoScreen(onBack: () -> Unit) {
                 message = message,
                 subMessage = subMessage,
                 backgroundColor = bgColor,
+                topPadding = 140.dp,
+                bottomPadding = 45.dp,
                 onRepeat = { repetir++ },
                 onBack = onBack,
                 onSave = { includeText ->

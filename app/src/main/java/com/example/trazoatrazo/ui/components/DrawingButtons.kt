@@ -27,6 +27,7 @@ import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.ui.theme.AppColors
 import com.example.trazoatrazo.ui.theme.LocalAppFont
 import com.example.trazoatrazo.ui.theme.LocalUiTransparency
+import androidx.compose.ui.unit.Dp
 import com.example.trazoatrazo.ui.theme.fontFamilyFor
 import com.example.trazoatrazo.utils.subtitleColorFor
 import com.example.trazoatrazo.utils.textColorFor
@@ -46,6 +47,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
  * @param repeatEmoji     Emoji del botón repetir
  * @param accentColor     Color de los botones
  * @param backgroundColor Color de fondo actual para adaptar el contraste
+ * @param topPadding      Distancia superior para el título (message)
+ * @param bottomPadding   Distancia inferior para los botones y subtítulo
  * @param onRepeat        Acción al presionar Repetir
  * @param onBack          Acción al presionar ← Menú
  */
@@ -58,6 +61,8 @@ fun DrawingButtons(
     repeatEmoji:     String  = "🔁",
     accentColor:     Color   = Color(0xFFB8860B),
     backgroundColor: Color   = Color.Black,
+    topPadding:      Dp      = 100.dp,
+    bottomPadding:   Dp      = 80.dp,
     onRepeat:        () -> Unit,
     onBack:          () -> Unit,
     onSave:          ((withText: Boolean) -> Unit)? = null
@@ -87,7 +92,7 @@ fun DrawingButtons(
                     lineHeight = 34.sp,
                     modifier   = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 100.dp, start = 24.dp, end = 24.dp)
+                        .padding(top = topPadding, start = 24.dp, end = 24.dp)
                         .fillMaxWidth()
                 )
             }
@@ -96,7 +101,7 @@ fun DrawingButtons(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 80.dp, start = 16.dp, end = 16.dp),
+                    .padding(bottom = bottomPadding, start = 16.dp, end = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {

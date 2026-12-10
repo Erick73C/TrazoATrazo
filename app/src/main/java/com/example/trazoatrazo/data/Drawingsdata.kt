@@ -18,7 +18,8 @@ data class DrawingItem(
     val accentColor: Color = AppColors.FlowersAccent,
     val capsuleId:   String? = null,
     val unlockRequirement: UnlockRequirement? = null,
-    val isNew:       Boolean = false
+    val isNew:       Boolean = false,
+    val isFinished:  Boolean = true
 )
 
 // Catálogo completo
@@ -150,7 +151,8 @@ val drawingCatalog: Map<String, List<DrawingItem>> by lazy {
                 description = "Cambia de colores",
                 bgColor = Color(0xFFF1F8E9),
                 accentColor = Color(0xFF689F38),
-                isNew = true
+                isNew = true,
+                isFinished = false
             ),
             DrawingItem(
                 id = Routes.Drawings.AXOLOTE,
@@ -158,7 +160,8 @@ val drawingCatalog: Map<String, List<DrawingItem>> by lazy {
                 title = "Axolote",
                 description = "El monstruo del agua",
                 bgColor = Color(0xFFFCE4EC),
-                accentColor = Color(0xFFF06292)
+                accentColor = Color(0xFFF06292),
+                isFinished = false
             ),
             DrawingItem(
                 id = Routes.Drawings.CAT_BLACK,
@@ -184,7 +187,8 @@ val drawingCatalog: Map<String, List<DrawingItem>> by lazy {
                 title = "Mariquita",
                 description = "Pequeña y roja",
                 bgColor = Color(0xFFFFF3E0),
-                accentColor = Color(0xFFE53935)
+                accentColor = Color(0xFFE53935),
+                isFinished = false
             ),
             DrawingItem(
                 id = Routes.Drawings.BUTTERFLY,
@@ -247,5 +251,7 @@ val drawingCatalog: Map<String, List<DrawingItem>> by lazy {
         ),
 
         Routes.Category.GALLERY to emptyList(), // Las imágenes se gestionan en GalleryScreen
-    )
+    ).mapValues { entry ->
+        entry.value.filter { it.isFinished }
+    }
 }

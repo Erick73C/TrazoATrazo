@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,8 +92,8 @@ fun HomeScreen(
     onSettingsClick: () -> Unit,
     onMyCreationsClick: () -> Unit,
     onColoringClick: () -> Unit,
-    onCollectiblesClick: () -> Unit,
-    onBoxesClick: () -> Unit
+    onCollectiblesClick: () -> Unit = {},
+    onBoxesClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val transparency = LocalUiTransparency.current
@@ -211,8 +212,6 @@ fun HomeScreen(
                         onMyCreationsClick = onMyCreationsClick,
                         onDrawingsClick = { showCategories = true },
                         onColoringClick = onColoringClick,
-                        onCollectiblesClick = onCollectiblesClick,
-                        onBoxesClick = onBoxesClick,
                         transparency = transparency
                     )
                 } else {
@@ -428,8 +427,6 @@ private fun HomeMenu(
     animValueProvider: () -> Float,
     onMyCreationsClick: () -> Unit,
     onDrawingsClick: () -> Unit,
-    onCollectiblesClick: () -> Unit,
-    onBoxesClick: () -> Unit,
     onColoringClick: () -> Unit,
     transparency: Float = 0f
 ) {
@@ -444,15 +441,15 @@ private fun HomeMenu(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Botón Llamativo: Mis Creaciones (Rediseño reactivo y transparente)
+            // Botón Llamativo: Mis Creaciones
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(130.dp)
-                    .clip(RoundedCornerShape(32.dp))
+                    .height(100.dp)
+                    .clip(RoundedCornerShape(22.dp))
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
@@ -465,11 +462,10 @@ private fun HomeMenu(
                     )
                     .drawWithContent {
                         drawContent()
-                        // Borde del tema más definido
                         drawRoundRect(
                             color = appColors.maldicion.copy(alpha = 0.6f),
-                            cornerRadius = CornerRadius(32.dp.toPx()),
-                            style = Stroke(2.2f.dp.toPx())
+                            cornerRadius = CornerRadius(22.dp.toPx()),
+                            style = Stroke(2.dp.toPx())
                         )
                     }
                     .clickable { onMyCreationsClick() }
@@ -480,48 +476,48 @@ private fun HomeMenu(
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(120.dp)
-                        .offset(x = 20.dp, y = 20.dp)
+                        .size(90.dp)
+                        .offset(x = 12.dp, y = 12.dp)
                         .alpha(0.12f),
                     tint = appColors.reversa
                 )
 
                 Row(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Imagen izquierda reactiva con borde doble
                     Box(
                         modifier = Modifier
-                            .size(82.dp)
-                            .clip(RoundedCornerShape(24.dp))
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
                             .background(appColors.vacio.copy(alpha = 0.3f))
                             .padding(2.dp)
-                            .background(appColors.vacio.copy(alpha = 0.1f), RoundedCornerShape(22.dp))
-                            .padding(8.dp),
+                            .background(appColors.vacio.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
+                            .padding(4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.icono_mis_creaciones_home),
                             contentDescription = null,
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
                         )
                     }
-                    Spacer(Modifier.width(20.dp))
+                    Spacer(Modifier.width(14.dp))
                     Column {
                         Text(
                             text = "Mis Creaciones",
-                            fontSize = 28.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Black,
                             color = appColors.reversa,
                             letterSpacing = (-0.5).sp
                         )
+                        Spacer(Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(appColors.reversaSuave.copy(alpha = 0.7f)))
-                            Spacer(Modifier.width(8.dp))
+                            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(appColors.reversaSuave.copy(alpha = 0.7f)))
+                            Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "Toca para ver tu galería personal",
-                                fontSize = 14.sp,
+                                fontSize = 12.sp,
                                 color = appColors.reversaSuave.copy(alpha = 0.9f),
                                 fontWeight = FontWeight.Bold
                             )
@@ -546,10 +542,10 @@ private fun HomeMenu(
                 )
             }
 
-            // Grid de 4 botones
+            // Fila 1: Botones de exploración ("Dibujos" y "Colorear")
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
@@ -558,6 +554,7 @@ private fun HomeMenu(
                     subtitle = "Crea tus propios dibujos",
                     accentColor = Color(0xFF4ADE80), // Verde
                     badgeText = "POPULAR",
+                    enabled = true,
                     onClick = onDrawingsClick,
                     transparency = transparency
                 )
@@ -565,40 +562,44 @@ private fun HomeMenu(
                     modifier = Modifier.weight(1f),
                     imageRes = R.drawable.icono_colorear_home,
                     title = "Colorear",
-                    subtitle = "Dales vida a tus trazos y relájate",
+                    subtitle = "Dales vida a tus trazos",
                     accentColor = Color(0xFFF43F5E), // Rojo/Rosa
-                    badgeText = "Para ti",
+                    badgeText = "PARA TI",
+                    enabled = true,
                     onClick = onColoringClick,
                     transparency = transparency
                 )
             }
 
+            // Fila 2: Secciones en desarrollo ("Cajas" y "Colección")
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
-                    imageRes = R.drawable.ic_launcher_foreground, // Temporaly use a generic icon or find a better one
+                    imageRes = R.drawable.ic_launcher_foreground,
                     title = "Cajas",
-                    subtitle = "Consigue nuevas figuras",
+                    subtitle = "Nuevas figuras",
                     accentColor = Color(0xFFA855F7), // Violeta
-                    badgeText = "TEST",
-                    onClick = onBoxesClick,
+                    badgeText = "PRÓXIMAMENTE",
+                    enabled = false,
+                    onClick = {},
                     transparency = transparency
                 )
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
                     imageRes = R.drawable.icono_coleccion_home,
                     title = "Colección",
-                    subtitle = "Descubre nuevas figuritas",
+                    subtitle = "Descubre figuritas",
                     accentColor = Color(0xFF38BDF8), // Celeste
-                    badgeText = "V 1.0",
-                    onClick = onCollectiblesClick,
+                    badgeText = "PRÓXIMAMENTE",
+                    enabled = false,
+                    onClick = {},
                     transparency = transparency
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -611,13 +612,19 @@ private fun MenuSmallButton(
     subtitle: String,
     accentColor: Color,
     badgeText: String? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
     transparency: Float = 0f
 ) {
     val appColors = LocalAppColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var isPressed by remember { mutableStateOf(false) }
+
+    val effectiveAccent = if (enabled) accentColor else accentColor.copy(alpha = 0.65f)
+    val buttonAlpha = if (enabled) 1f else 0.75f
+
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1f,
+        targetValue = if (isPressed && enabled) 0.94f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "button_scale"
     )
@@ -626,7 +633,7 @@ private fun MenuSmallButton(
     val infiniteTransition = rememberInfiniteTransition(label = "button_anim")
     val floatOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
-        targetValue = -4f,
+        targetValue = if (enabled) -2.5f else 0f,
         animationSpec = infiniteRepeatable(
             animation = tween(2000, easing = EaseInOutSine),
             repeatMode = RepeatMode.Reverse
@@ -637,14 +644,15 @@ private fun MenuSmallButton(
     Box(
         modifier = modifier
             .scale(scale)
-            .height(210.dp) // Aumentado ligeramente para iconos más grandes
-            .clip(RoundedCornerShape(32.dp))
+            .height(130.dp)
+            .alpha(buttonAlpha)
+            .clip(RoundedCornerShape(20.dp))
             .background(appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
             .drawWithContent {
                 drawContent()
                 
                 // Patrón de puntos sutil reactivo
-                val dotColor = accentColor.copy(alpha = 0.08f)
+                val dotColor = effectiveAccent.copy(alpha = 0.08f)
                 val spacing = 12.dp.toPx()
                 repeat((size.width / spacing).toInt()) { x ->
                     repeat((size.height / spacing).toInt()) { y ->
@@ -654,22 +662,28 @@ private fun MenuSmallButton(
 
                 // Borde con resplandor (glow) dinámico
                 drawRoundRect(
-                    color = accentColor.copy(alpha = 0.45f),
-                    cornerRadius = CornerRadius(32.dp.toPx()),
-                    style = Stroke(width = 4.dp.toPx())
+                    color = effectiveAccent.copy(alpha = 0.45f),
+                    cornerRadius = CornerRadius(20.dp.toPx()),
+                    style = Stroke(width = 2.5.dp.toPx())
                 )
                 
                 // Borde extra interno para detalle
                 drawRoundRect(
                     color = appColors.maldicion.copy(alpha = 0.15f),
-                    cornerRadius = CornerRadius(32.dp.toPx()),
+                    cornerRadius = CornerRadius(20.dp.toPx()),
                     style = Stroke(width = 1.dp.toPx())
                 )
             }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = onClick
+                onClick = {
+                    if (enabled) {
+                        onClick()
+                    } else {
+                        android.widget.Toast.makeText(context, "🔒 Sección disponible próximamente", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
             )
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -679,36 +693,36 @@ private fun MenuSmallButton(
                     }
                 }
             }
-            .padding(18.dp)
+            .padding(12.dp)
     ) {
-        // Decoración de fondo más visible
+        // Decoración de fondo
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .size(85.dp)
-                .offset(x = (-15).dp, y = 15.dp)
-                .alpha(0.25f)
-                .background(accentColor, CircleShape)
+                .size(50.dp)
+                .offset(x = (-8).dp, y = 8.dp)
+                .alpha(0.2f)
+                .background(effectiveAccent, CircleShape)
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Icono MUCHO más grande y con estilo detallado
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Icono ajustado a 48.dp
             Box(
                 modifier = Modifier
                     .offset(y = floatOffset.dp)
-                    .size(85.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(accentColor.copy(alpha = 0.25f), accentColor.copy(alpha = 0.1f))
+                            colors = listOf(effectiveAccent.copy(alpha = 0.25f), effectiveAccent.copy(alpha = 0.1f))
                         )
                     )
                     .drawWithContent {
                         drawContent()
                         drawRoundRect(
-                            color = accentColor.copy(alpha = 0.4f),
-                            cornerRadius = CornerRadius(20.dp.toPx()),
-                            style = Stroke(2.5f.dp.toPx())
+                            color = effectiveAccent.copy(alpha = 0.4f),
+                            cornerRadius = CornerRadius(14.dp.toPx()),
+                            style = Stroke(2.dp.toPx())
                         )
                     },
                 contentAlignment = Alignment.Center
@@ -716,23 +730,23 @@ private fun MenuSmallButton(
                 Image(
                     painter = painterResource(id = imageRes),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxSize().padding(6.dp).clip(RoundedCornerShape(8.dp))
                 )
             }
             
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    fontSize = 20.sp,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.Black,
                     color = appColors.reversa,
-                    letterSpacing = (-0.5).sp
+                    letterSpacing = (-0.3).sp
                 )
                 Text(
                     text = subtitle,
-                    fontSize = 12.sp,
+                    fontSize = 10.sp,
                     color = appColors.reversaSuave.copy(alpha = 0.75f),
-                    lineHeight = 16.sp,
+                    lineHeight = 13.sp,
                     maxLines = 2,
                     fontWeight = FontWeight.Bold
                 )
@@ -744,37 +758,37 @@ private fun MenuSmallButton(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(accentColor.copy(alpha = 0.2f))
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(effectiveAccent.copy(alpha = 0.2f))
                     .drawWithContent {
                         drawContent()
                         drawRoundRect(
-                            color = accentColor,
-                            cornerRadius = CornerRadius(8.dp.toPx()),
+                            color = effectiveAccent,
+                            cornerRadius = CornerRadius(6.dp.toPx()),
                             style = Stroke(1.dp.toPx())
                         )
                     }
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .padding(horizontal = 5.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = badgeText,
-                    fontSize = 8.sp,
+                    fontSize = 7.5.sp,
                     fontWeight = FontWeight.Black,
-                    color = accentColor
+                    color = effectiveAccent
                 )
             }
         }
 
-        // Flecha abajo derecha
+        // Flecha / Candado abajo derecha
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .size(24.dp)
+                .size(18.dp)
                 .clip(CircleShape)
-                .background(accentColor.copy(alpha = 0.1f)),
+                .background(effectiveAccent.copy(alpha = 0.1f)),
             contentAlignment = Alignment.Center
         ) {
-            Text("→", color = accentColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(if (enabled) "→" else "🔒", color = effectiveAccent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -839,7 +853,7 @@ private fun WelcomeSection(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -854,18 +868,21 @@ private fun WelcomeSection(
                         letterSpacing = 1.sp
                     )
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = message,
-                        color = appColors.reversa,
-                        fontSize = 15.sp, // Un poco más pequeño para que quepa mejor si es largo
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 3,
-                        lineHeight = 18.sp
-                    )
-                }
+                Spacer(Modifier.height(6.dp))
+
+                // Tamaño de letra adaptativo para garantizar lectura de mensajes largos sin recortes
+                val textSize = if (message.length > 90) 12.sp else if (message.length > 55) 13.sp else 14.sp
+                val textLineHeight = if (message.length > 90) 15.sp else if (message.length > 55) 16.5.sp else 17.5.sp
+
+                Text(
+                    text = message,
+                    color = appColors.reversa,
+                    fontSize = textSize,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                    lineHeight = textLineHeight
+                )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Toca para cambiar →",
@@ -874,9 +891,11 @@ private fun WelcomeSection(
                 )
             }
 
+            Spacer(Modifier.width(8.dp))
+
             Box(
                 modifier = Modifier
-                    .size(75.dp)
+                    .size(64.dp)
                     .offset { IntOffset(0, envelopeOffsetY.dp.roundToPx()) }
                     .graphicsLayer { rotationZ = envelopeRotation }
                     .clickable(

@@ -8,111 +8,111 @@ enum class AppTheme(
     JJK_DARK(
         displayName = "JJK Oscuro",
         emoji       = "🌌",
-        description = "Morado · Inspirado en\nJujutsu Kaisen"
+        description = "Morado místico · Tonos\noscuros y elegantes"
     ),
     MIDNIGHT_BLUE(
-        displayName = "Azul Noche",
+        displayName = "Azul Profundo",
         emoji       = "🌊",
-        description = "Azul profundo ·\nFresco y tranquilo"
+        description = "Azul marino · Fresco\ny sereno"
     ),
     FOREST(
-        displayName = "Bosque",
+        displayName = "Bosque Esmeralda",
         emoji       = "🌿",
-        description = "Verde oscuro ·\nNatural y sereno"
+        description = "Verde oscuro · Tonos\nnaturales y serenos"
     ),
     AMBER(
-        displayName = "Ámbar",
+        displayName = "Dorado Ámbar",
         emoji       = "🔥",
-        description = "Dorado oscuro ·\nCálido y acogedor"
+        description = "Ámbar y miel · Cálido\ny acogedor"
     ),
     CRIMSON(
-        displayName = "Crimson",
+        displayName = "Rojo Carmesí",
         emoji       = "⚡",
-        description = "Rojo oscuro ·\nIntenso y poderoso"
+        description = "Rojo carmesí · Intenso\ny elegante"
     ),
     SAKURA_NIGHT(
-        displayName = "Sakura Night",
+        displayName = "Cerezo Nocturno",
         emoji       = "🌸",
-        description = "Cerezo oscuro ·\nElegante y místico"
+        description = "Rosa cerezo · Tonos\nnocturnos y suaves"
     ),
     SPRING_GARDEN(
-        displayName = "Primavera",
+        displayName = "Verde Primavera",
         emoji       = "🌱",
-        description = "Claro · Jardín en\npleno florecimiento"
+        description = "Jardín claro · Frescura\nprimaveral"
     ),
     SUMMER_SUN(
-        displayName = "Verano",
+        displayName = "Sol de Verano",
         emoji       = "☀️",
-        description = "Brillante · Energía\ny sol radiante"
+        description = "Amarillo radiante · Energía\ny calidez"
     ),
     AUTUMN_LEAVES(
-        displayName = "Otoño",
+        displayName = "Cálido Otoñal",
         emoji       = "🍂",
-        description = "Cálido · Hojas secas\ny atardeceres"
+        description = "Naranja y terracota · Hojas\nsecas de otoño"
     ),
     WINTER_SNOW(
-        displayName = "Invierno",
+        displayName = "Nieve Cristalina",
         emoji       = "❄️",
-        description = "Frío · Nieve y\npureza cristalina"
+        description = "Azul gélido y blanco ·\nNieve pura"
     ),
     VALENTINE(
         displayName = "San Valentín",
         emoji       = "💝",
-        description = "Rosa · Dulzura\ny amor suave"
+        description = "Rosa pastel · Dulzura\ny ternura"
     ),
     CYBERPUNK(
-        displayName = "Cyberpunk",
+        displayName = "Neón Cíber",
         emoji       = "🕹️",
-        description = "Neón · Futuro\ndigital y vibrante"
+        description = "Magenta y cian · Estilo\nfuturista"
     ),
     GOLDEN_NIGHT(
-        displayName = "Noche de Oro",
+        displayName = "Negro y Dorado",
         emoji       = "✨",
-        description = "Especial · Elegancia\nen negro y dorado"
+        description = "Dorado brillante · Fondo\noscuro y elegante"
     ),
     OCEAN_TIDE(
-        displayName = "Marea Oceánica",
+        displayName = "Azul Océano",
         emoji       = "🐬",
-        description = "Azul vivo · Brisa\nmarina y frescura"
+        description = "Azul turquesa · Brisa\nmarina y frescura"
     ),
     RUBY_RED(
-        displayName = "Rojo Suave",
+        displayName = "Rojo Rubí",
         emoji       = "🎈",
-        description = "Rojo vibrante ·\nPasión y energía"
+        description = "Rojo rubí · Pasión\ny energía viva"
     ),
     SUNSET_PARTY(
-        displayName = "Naranja Suave",
+        displayName = "Naranja Atardecer",
         emoji       = "🍊",
-        description = "Naranja y Rosa ·\nAtardecer tropical"
+        description = "Naranja y coral · Tonos\nde atardecer"
     ),
     NEON_GALAXY(
         displayName = "Galaxia Neón",
         emoji       = "🌌",
-        description = "Índigo y Rosa ·\nVibrante y espacial"
+        description = "Violeta e índigo · Tonos\ncósmicos vibrantes"
     ),
     SPACE_MINT(
-        displayName = "Menta Espacial",
+        displayName = "Verde Menta",
         emoji       = "👽",
-        description = "Menta y Turquesa ·\nFresco y futurista"
+        description = "Menta y turquesa · Fresco\ny luminoso"
     ),
     VOLCANO(
-        displayName = "Volcán",
+        displayName = "Lava Volcánica",
         emoji       = "🌋",
-        description = "Lava y Carbón ·\nIntenso y profundo"
+        description = "Rojo fuego y carbón ·\nIntenso y profundo"
     ),
     MIDNIGHT_PURPLE(
-        displayName = "Púrpura Profundo",
+        displayName = "Púrpura Nocturno",
         emoji       = "🔮",
-        description = "Violeta oscuro ·\nElegante y místico"
+        description = "Púrpura oscuro · Violeta\nelegante"
     ),
     LIME_CYBER(
-        displayName = "Lima Cíber",
+        displayName = "Verde Lima Neón",
         emoji       = "🔋",
-        description = "Verde Neón ·\nFuturo digital"
+        description = "Verde lima · Brillante\ny digital"
     ),
     FROST_LAVENDER(
-        displayName = "Lavanda Gélida",
+        displayName = "Lavanda Helado",
         emoji       = "❄️💜",
-        description = "Lavanda claro ·\nFresco y suave"
+        description = "Lavanda suave · Tonos\npastel gélidos"
     )
 }

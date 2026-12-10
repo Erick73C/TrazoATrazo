@@ -74,15 +74,16 @@ import com.example.trazoatrazo.presentation.collectibles.CollectionViewModel
 import com.example.trazoatrazo.presentation.collectibles.BoxesInventoryScreen
 import com.example.trazoatrazo.presentation.collectibles.BoxOpeningScreen
 import com.example.trazoatrazo.presentation.collectibles.BoxViewModel
+
 @Composable
 fun AppNavigation(
     navController: NavHostController = rememberNavController()
 ) {
     val settingsViewModel: SettingsViewModel = viewModel()
     val selectedTheme by settingsViewModel.selectedTheme.collectAsStateWithLifecycle()
-    val themeReady    by settingsViewModel.themeReady.collectAsStateWithLifecycle()
+    val themeReady by settingsViewModel.themeReady.collectAsStateWithLifecycle()
     val backgroundConfig by settingsViewModel.backgroundConfig.collectAsStateWithLifecycle()
-    val selectedFont     by settingsViewModel.selectedFont.collectAsStateWithLifecycle()
+    val selectedFont by settingsViewModel.selectedFont.collectAsStateWithLifecycle()
     val selectedMessageStyle by settingsViewModel.selectedMessageStyle.collectAsStateWithLifecycle()
     val pixelArtViewModel: PixelArtViewModel = viewModel()
     val appUsageViewModel: AppUsageViewModel = viewModel()
@@ -97,8 +98,8 @@ fun AppNavigation(
     CompositionLocalProvider(
         LocalAppColors provides themeColorSchemeFor(selectedTheme),
         LocalBackgroundConfig provides backgroundConfig,
-        LocalAppFont          provides selectedFont,
-        LocalMessageStyle     provides selectedMessageStyle
+        LocalAppFont provides selectedFont,
+        LocalMessageStyle provides selectedMessageStyle
     ) {
         MaterialTheme(
             typography = typographyFor(selectedFont)
@@ -108,238 +109,249 @@ fun AppNavigation(
                     onFinished = { loadingAnimationFinished = true }
                 )
             } else {
-            NavHost(
-                navController = navController,
-                startDestination = Routes.HOME
-            ) {
-                composable(Routes.HOME) {
-                    HomeScreen(
-                        appUsageViewModel = appUsageViewModel,
-                        onDrawingClick = { categoryId, drawingId ->
-                            navController.navigate(Routes.drawing(categoryId, drawingId))
-                        },
-                        onLetterClick = { navController.navigate(Routes.LETTER) },
-                        onSettingsClick = { navController.navigate(Routes.SETTINGS) },
-                        onMyCreationsClick = { navController.navigate(Routes.MY_CREATIONS) },
-                        onColoringClick = { navController.navigate(Routes.COLORING_LIST)},
-                        onCollectiblesClick = { navController.navigate(Routes.COLLECTIBLES) },
-                        onBoxesClick = { navController.navigate(Routes.BOXES) }
-                    )
-                }
-
-                composable(Routes.COLLECTIBLES) {
-                    CollectionShelfScreen(
-                        viewModel = collectionViewModel,
-                        onBack = { navController.popBackStack() },
-                        onCollectionClick = { collectionId ->
-                            navController.navigate(Routes.collectionDetail(collectionId))
-                        }
-                    )
-                }
-
-                composable(
-                    route     = Routes.COLLECTION_DETAIL,
-                    arguments = listOf(navArgument("collectionId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val collectionId = backStackEntry.arguments?.getString("collectionId") ?: ""
-                    CollectionDetailScreen(
-                        collectionId = collectionId,
-                        viewModel    = collectionViewModel,
-                        onBack       = { navController.popBackStack() }
-                    )
-                }
-
-                composable(Routes.BOXES) {
-                    BoxesInventoryScreen(
-                        viewModel = boxViewModel,
-                        onBack    = { navController.popBackStack() },
-                        onOpenBox = { boxId ->
-                            navController.navigate(Routes.boxOpening(boxId))
-                        }
-                    )
-                }
-
-                composable(
-                    route     = Routes.BOX_OPENING,
-                    arguments = listOf(navArgument("boxId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val boxId = backStackEntry.arguments?.getString("boxId") ?: ""
-                    BoxOpeningScreen(
-                        boxId     = boxId,
-                        viewModel = boxViewModel,
-                        onBack    = { navController.popBackStack() }
-                    )
-                }
-
-                composable(Routes.DRAWING) { backStackEntry: NavBackStackEntry ->
-                    val categoryId = backStackEntry.arguments?.getString("categoryId") ?: ""
-                    val drawingId = backStackEntry.arguments?.getString("drawingId") ?: ""
-
-                    // Gate defensivo de Cápsulas del Tiempo
-                    // Si este drawingId pertenece a una cápsula que aún no se desbloquea,
-                    // se muestra el candado en vez de la pantalla real, sin importar
-                    // por dónde se llegó aquí (tap normal, back-stack
-                    val lockedCapsule = remember(drawingId) {
-                        CapsuleUtils.findCapsuleFor(drawingId)
-                            ?.takeIf { CapsuleUtils.isCapsuleLocked(drawingId) }
-                    }
-
-                    if (lockedCapsule != null) {
-                        LockedCapsuleOverlay(
-                            capsule = lockedCapsule,
-                            onBack  = { navController.popBackStack() }
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.HOME
+                ) {
+                    composable(Routes.HOME) {
+                        HomeScreen(
+                            appUsageViewModel = appUsageViewModel,
+                            onDrawingClick = { categoryId, drawingId ->
+                                navController.navigate(Routes.drawing(categoryId, drawingId))
+                            },
+                            onLetterClick = { navController.navigate(Routes.LETTER) },
+                            onSettingsClick = { navController.navigate(Routes.SETTINGS) },
+                            onMyCreationsClick = { navController.navigate(Routes.MY_CREATIONS) },
+                            onColoringClick = { navController.navigate(Routes.COLORING_LIST) },
+                            onCollectiblesClick = { navController.navigate(Routes.COLLECTIBLES) },
+                            onBoxesClick = { navController.navigate(Routes.BOXES) }
                         )
-                        return@composable
                     }
 
-                    val daysOpenedCount by appUsageViewModel.daysOpenedCount.collectAsStateWithLifecycle()
-                    val isRaceLocked = remember(drawingId, daysOpenedCount) {
-                        UnlockUtils.isDrawingLocked(drawingId, daysOpenedCount)
+                    composable(Routes.COLLECTIBLES) {
+                        CollectionShelfScreen(
+                            viewModel = collectionViewModel,
+                            onBack = { navController.popBackStack() },
+                            onCollectionClick = { collectionId ->
+                                navController.navigate(Routes.collectionDetail(collectionId))
+                            }
+                        )
                     }
 
-                    if (isRaceLocked) {
-                        LaunchedEffect(Unit) { navController.popBackStack() }
-                        return@composable
+                    composable(
+                        route = Routes.COLLECTION_DETAIL,
+                        arguments = listOf(navArgument("collectionId") {
+                            type = NavType.StringType
+                        })
+                    ) { backStackEntry ->
+                        val collectionId = backStackEntry.arguments?.getString("collectionId") ?: ""
+                        CollectionDetailScreen(
+                            collectionId = collectionId,
+                            viewModel = collectionViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
                     }
 
-                    when (categoryId) {
-                        Routes.Category.FLOWERS -> when (drawingId) {
-                            Routes.Drawings.GIRASOL -> GirasolScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.FLORES -> FlowerScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.ROSA -> RosaScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.TULIPAN -> TulipanScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.IMPROVED_SUNFLOWER -> ImprovedSunflowerScreen(onBack = { navController.popBackStack() })
+                    composable(Routes.BOXES) {
+                        BoxesInventoryScreen(
+                            viewModel = boxViewModel,
+                            onBack = { navController.popBackStack() },
+                            onOpenBox = { boxId ->
+                                navController.navigate(Routes.boxOpening(boxId))
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.BOX_OPENING,
+                        arguments = listOf(navArgument("boxId") { type = NavType.StringType })
+                    ) { backStackEntry ->
+                        val boxId = backStackEntry.arguments?.getString("boxId") ?: ""
+                        BoxOpeningScreen(
+                            boxId = boxId,
+                            viewModel = boxViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.DRAWING) { backStackEntry: NavBackStackEntry ->
+                        val categoryId = backStackEntry.arguments?.getString("categoryId") ?: ""
+                        val drawingId = backStackEntry.arguments?.getString("drawingId") ?: ""
+
+                        // Gate defensivo de Cápsulas del Tiempo
+                        // Si este drawingId pertenece a una cápsula que aún no se desbloquea,
+                        // se muestra el candado en vez de la pantalla real, sin importar
+                        // por dónde se llegó aquí (tap normal, back-stack
+                        val lockedCapsule = remember(drawingId) {
+                            CapsuleUtils.findCapsuleFor(drawingId)
+                                ?.takeIf { CapsuleUtils.isCapsuleLocked(drawingId) }
                         }
 
-                        Routes.Category.CARTOONS -> when (drawingId) {
-                            Routes.Drawings.HEART -> HeartScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.BATMAN -> BatmanScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.TROFEO -> TrofeoScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.HARLEY -> HarleyScreen(onBack = { navController.popBackStack() })
-                        }
-
-                        Routes.Category.ANIMALS -> when (drawingId) {
-                            Routes.Drawings.TURTLE -> TurtleScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.PERRITO -> PerritoScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.CAMALEON -> CamaleonScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.AXOLOTE -> AxoloteScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.CAT_BLACK -> CatBlackScreen(onBack = { navController.popBackStack() })
-                        }
-
-                        Routes.Category.SPECIAL -> when (drawingId) {
-                            Routes.Drawings.carta -> EnvelopeScreen(
-                                onBack = { navController.popBackStack() },
-                                onReadLetter = { navController.navigate(Routes.LETTER_CONTENT) }
+                        if (lockedCapsule != null) {
+                            LockedCapsuleOverlay(
+                                capsule = lockedCapsule,
+                                onBack = { navController.popBackStack() }
                             )
-                            Routes.Drawings.PIXEL_EDITOR -> PixelEditorScreen(
-                                viewModel = pixelArtViewModel,
-                                onBack    = { navController.popBackStack() },
-                                onReplay  = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
-                            )
-                            Routes.Drawings.BIRTHDAY_CAKE -> BirthdayCakeScreen(onBack = { navController.popBackStack() })
+                            return@composable
                         }
 
-                        Routes.Category.SPRING -> when (drawingId) {
-                            Routes.Drawings.CHERRY_TREE -> CherryTreeScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.MARIQUITA -> MariquitaScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.BUTTERFLY -> ButterflyScreen(onBack = { navController.popBackStack() })
+                        val daysOpenedCount by appUsageViewModel.daysOpenedCount.collectAsStateWithLifecycle()
+                        val isRaceLocked = remember(drawingId, daysOpenedCount) {
+                            UnlockUtils.isDrawingLocked(drawingId, daysOpenedCount)
                         }
 
-                        Routes.Category.WINTER -> when (drawingId) {
-                            Routes.Drawings.SNOWMAN -> SnowmanScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.CHRISTMAS_TREE -> ChristmasTreeScreen(onBack = { navController.popBackStack() })
-                            Routes.Drawings.COPONIEVE -> SnowflakeScreen(onBack = { navController.popBackStack() })
+                        if (isRaceLocked) {
+                            LaunchedEffect(Unit) { navController.popBackStack() }
+                            return@composable
+                        }
+
+                        when (categoryId) {
+                            Routes.Category.FLOWERS -> when (drawingId) {
+                                Routes.Drawings.GIRASOL -> GirasolScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.FLORES -> FlowerScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.ROSA -> RosaScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.TULIPAN -> TulipanScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.IMPROVED_SUNFLOWER -> ImprovedSunflowerScreen(onBack = { navController.popBackStack() })
+                            }
+
+                            Routes.Category.CARTOONS -> when (drawingId) {
+                                Routes.Drawings.HEART -> HeartScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.BATMAN -> BatmanScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.TROFEO -> TrofeoScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.HARLEY -> HarleyScreen(onBack = { navController.popBackStack() })
+                            }
+
+                            Routes.Category.ANIMALS -> when (drawingId) {
+                                Routes.Drawings.TURTLE -> TurtleScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.PERRITO -> PerritoScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.CAMALEON -> CamaleonScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.AXOLOTE -> AxoloteScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.CAT_BLACK -> CatBlackScreen(onBack = { navController.popBackStack() })
+                            }
+
+                            Routes.Category.SPECIAL -> when (drawingId) {
+                                Routes.Drawings.carta -> EnvelopeScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onReadLetter = { navController.navigate(Routes.LETTER_CONTENT) }
+                                )
+
+                                Routes.Drawings.PIXEL_EDITOR -> PixelEditorScreen(
+                                    viewModel = pixelArtViewModel,
+                                    onBack = { navController.popBackStack() },
+                                    onReplay = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
+                                )
+
+                                Routes.Drawings.BIRTHDAY_CAKE -> BirthdayCakeScreen(onBack = { navController.popBackStack() })
+                            }
+
+                            Routes.Category.SPRING -> when (drawingId) {
+                                Routes.Drawings.CHERRY_TREE -> CherryTreeScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.MARIQUITA -> MariquitaScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.BUTTERFLY -> ButterflyScreen(onBack = { navController.popBackStack() })
+                            }
+
+                            Routes.Category.WINTER -> when (drawingId) {
+                                Routes.Drawings.SNOWMAN -> SnowmanScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.CHRISTMAS_TREE -> ChristmasTreeScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.COPONIEVE -> SnowflakeScreen(onBack = { navController.popBackStack() })
+                            }
                         }
                     }
-                }
 
-                composable(Routes.LETTER) { LetterContentScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.LETTER_CONTENT) { LetterContentScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.SETTINGS) {
-                    SettingsScreen(
-                        viewModel = settingsViewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
+                    composable(Routes.LETTER) { LetterContentScreen(onBack = { navController.popBackStack() }) }
+                    composable(Routes.LETTER_CONTENT) { LetterContentScreen(onBack = { navController.popBackStack() }) }
+                    composable(Routes.SETTINGS) {
+                        SettingsScreen(
+                            viewModel = settingsViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
 
-                // ── "Mis Creaciones" + Editor de píxeles ──────────────────────
-                composable(Routes.MY_CREATIONS) {
-                    MyCreationsScreen(
-                        viewModel      = pixelArtViewModel,
-                        onBack         = { navController.popBackStack() },
-                        onNewCreation  = { navController.navigate(Routes.PIXEL_EDITOR_NEW) },
-                        onOpenCreation = { id -> navController.navigate(Routes.pixelEditorEdit(id.toString())) },
-                        onReplay       = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
-                    )
-                }
-
-                composable(Routes.PIXEL_EDITOR_NEW) {
-                    PixelEditorScreen(
-                        viewModel = pixelArtViewModel,
-                        onBack    = { navController.popBackStack() },
-                        onReplay  = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
-                    )
-                }
-
-                composable(
-                    route     = Routes.PIXEL_EDITOR_EDIT,
-                    arguments = listOf(navArgument("artworkId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    PixelEditorScreen(
-                        viewModel          = pixelArtViewModel,
-                        existingArtworkId  = backStackEntry.arguments?.getString("artworkId")?.toLongOrNull(),
-                        onBack             = { navController.popBackStack() },
-                        onReplay           = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
-                    )
-                }
-
-                composable(
-                    route     = Routes.PIXEL_REPLAY,
-                    arguments = listOf(navArgument("artworkId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val id = backStackEntry.arguments?.getString("artworkId")?.toLongOrNull()
-
-                    if (id != null) {
-                        PixelArtReplayScreen(
-                            drawingId = id,
+                    // ── "Mis Creaciones" + Editor de píxeles ──────────────────────
+                    composable(Routes.MY_CREATIONS) {
+                        MyCreationsScreen(
                             viewModel = pixelArtViewModel,
-                            onBack    = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            onNewCreation = { navController.navigate(Routes.PIXEL_EDITOR_NEW) },
+                            onOpenCreation = { id ->
+                                navController.navigate(
+                                    Routes.pixelEditorEdit(
+                                        id.toString()
+                                    )
+                                )
+                            },
+                            onReplay = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
                         )
-                    } else {
-                        LaunchedEffect(Unit) { navController.popBackStack() }
                     }
-                }
 
-                // ── "Colorear" — lista + editor ────────────────────────────────
-                composable(Routes.COLORING_LIST) {
-                    ColoringListScreen(
-                        viewModel          = coloringViewModel,
-                        appUsageViewModel  = appUsageViewModel,
-                        onBack             = { navController.popBackStack() },
-                        onDrawingClick     = { drawingId ->
-                            navController.navigate(Routes.coloringEditor(drawingId))
-                        }
-                    )
-                }
-
-                composable(
-                    route     = Routes.COLORING_EDITOR,
-                    arguments = listOf(navArgument("drawingId") { type = NavType.StringType })
-                ) { backStackEntry ->
-                    val drawingId = backStackEntry.arguments?.getString("drawingId")
-
-                    if (drawingId != null) {
-                        ColoringEditorScreen(
-                            drawingId = drawingId,
-                            viewModel = coloringViewModel,
-                            onBack    = { navController.popBackStack() }
+                    composable(Routes.PIXEL_EDITOR_NEW) {
+                        PixelEditorScreen(
+                            viewModel = pixelArtViewModel,
+                            onBack = { navController.popBackStack() },
+                            onReplay = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
                         )
-                    } else {
-                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    }
+
+                    composable(
+                        route = Routes.PIXEL_EDITOR_EDIT,
+                        arguments = listOf(navArgument("artworkId") { type = NavType.StringType })
+                    ) { backStackEntry ->
+                        PixelEditorScreen(
+                            viewModel = pixelArtViewModel,
+                            existingArtworkId = backStackEntry.arguments?.getString("artworkId")
+                                ?.toLongOrNull(),
+                            onBack = { navController.popBackStack() },
+                            onReplay = { id -> navController.navigate(Routes.pixelReplay(id.toString())) }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.PIXEL_REPLAY,
+                        arguments = listOf(navArgument("artworkId") { type = NavType.StringType })
+                    ) { backStackEntry ->
+                        val id = backStackEntry.arguments?.getString("artworkId")?.toLongOrNull()
+
+                        if (id != null) {
+                            PixelArtReplayScreen(
+                                drawingId = id,
+                                viewModel = pixelArtViewModel,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            LaunchedEffect(Unit) { navController.popBackStack() }
+                        }
+                    }
+
+                    // ── "Colorear" — lista + editor ────────────────────────────────
+                    composable(Routes.COLORING_LIST) {
+                        ColoringListScreen(
+                            viewModel = coloringViewModel,
+                            appUsageViewModel = appUsageViewModel,
+                            onBack = { navController.popBackStack() },
+                            onDrawingClick = { drawingId ->
+                                navController.navigate(Routes.coloringEditor(drawingId))
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.COLORING_EDITOR,
+                        arguments = listOf(navArgument("drawingId") { type = NavType.StringType })
+                    ) { backStackEntry ->
+                        val drawingId = backStackEntry.arguments?.getString("drawingId")
+
+                        if (drawingId != null) {
+                            ColoringEditorScreen(
+                                drawingId = drawingId,
+                                viewModel = coloringViewModel,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            LaunchedEffect(Unit) { navController.popBackStack() }
+                        }
                     }
                 }
             }
-        }
         }
 
     }

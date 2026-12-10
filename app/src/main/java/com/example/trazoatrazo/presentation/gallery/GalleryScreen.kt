@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -314,13 +317,15 @@ private fun MemoryDetailOverlay(
                 interactionSource = remember { MutableInteractionSource() },
                 indication        = null,
                 onClick           = onDismiss
-            ),
+            )
+            .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
         // Tarjeta de detalle (intercepta clicks para no cerrar al tocar dentro)
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth(0.87f)
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 540.dp)
                 .clip(RoundedCornerShape(22.dp))
                 .background(Color.White)
                 .clickable(
@@ -328,98 +333,127 @@ private fun MemoryDetailOverlay(
                     indication        = null
                 ) { /* Intercepta el click — no cierra */ }
         ) {
-            // ── Imagen grande ─────────────────────────────────────────────────
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Image(
-                    painter            = painterResource(id = memory.drawableRes),
-                    contentDescription = memory.title,
-                    contentScale       = ContentScale.Crop,
-                    modifier           = Modifier
-                        .fillMaxWidth()
-                        .height(255.dp)
-                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                )
-
-                // Gradiente inferior sobre la imagen
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // ── Imagen grande ─────────────────────────────────────────────────
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(80.dp)
-                        .align(Alignment.BottomCenter)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f))
-                            )
-                        )
-                )
-
-                // Chip de categoría encima de la imagen
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .height(190.dp)
                 ) {
-                    Text(
-                        text     = "${memory.category.emoji} ${memory.category.label}",
-                        fontSize = 10.sp,
-                        color    = Color.White,
-                        fontWeight = FontWeight.Medium
+                    Image(
+                        painter            = painterResource(id = memory.drawableRes),
+                        contentDescription = memory.title,
+                        contentScale       = ContentScale.Crop,
+                        modifier           = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                     )
-                }
-            }
 
-            // ── Detalles textuales ────────────────────────────────────────────
-            Column(modifier = Modifier.padding(20.dp)) {
-
-                Text(
-                    text       = memory.title,
-                    fontSize   = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color      = Color(0xFF1A1A1A)
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                Text(
-                    text       = memory.description,
-                    fontSize   = 14.sp,
-                    color      = Color(0xFF555555),
-                    lineHeight = 21.sp
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                // ── Botón cerrar ──────────────────────────────────────────────
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF6B21A8).copy(alpha = 0.12f),
-                                    Color(0xFFF06292).copy(alpha = 0.08f)
+                    // Gradiente inferior sobre la imagen
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f))
                                 )
                             )
-                        )
-                        .clickable(onClick = onDismiss)
-                        .padding(vertical = 13.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment     = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(0.dp)
+                    )
+
+                    // Chip de categoría encima de la imagen
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.Black.copy(alpha = 0.5f))
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
-                        Text("✕", fontSize = 13.sp, color = Color(0xFF6B21A8))
                         Text(
-                            text       = "Cerrar",
-                            fontSize   = 14.sp,
-                            color      = Color(0xFF6B21A8),
-                            fontWeight = FontWeight.SemiBold
+                            text     = "${memory.category.emoji} ${memory.category.label}",
+                            fontSize = 10.sp,
+                            color    = Color.White,
+                            fontWeight = FontWeight.Medium
                         )
+                    }
+
+                    // Botón flotante 'X' para cerrar rápido
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f))
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("✕", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                // ── Detalles textuales con desplazamiento interno ─────────────
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 14.dp)
+                ) {
+                    Text(
+                        text       = memory.title,
+                        fontSize   = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color      = Color(0xFF1A1A1A)
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Text(
+                        text       = memory.description,
+                        fontSize   = 13.5.sp,
+                        color      = Color(0xFF555555),
+                        lineHeight = 20.sp
+                    )
+                }
+
+                // ── Botón cerrar siempre visible abajo ───────────────────────
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 18.dp, end = 18.dp, bottom = 14.dp, top = 4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFF6B21A8).copy(alpha = 0.12f),
+                                        Color(0xFFF06292).copy(alpha = 0.08f)
+                                    )
+                                )
+                            )
+                            .clickable(onClick = onDismiss)
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment     = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("✕", fontSize = 12.sp, color = Color(0xFF6B21A8), fontWeight = FontWeight.Bold)
+                            Text(
+                                text       = "Cerrar recuerdo",
+                                fontSize   = 13.5.sp,
+                                color      = Color(0xFF6B21A8),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
