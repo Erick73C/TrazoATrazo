@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
@@ -51,6 +52,7 @@ import com.example.trazoatrazo.ui.theme.AppColors
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.ui.graphics.TransformOrigin
 
 // ── Paleta interna de la pantalla (independiente del tema de la app) ──────────
 private val UncoloredFill   = Color(0xFFF2F2F2)
@@ -58,6 +60,9 @@ private val UncoloredBorder = Color(0xFF9E9E9E)
 private val GridLineColor   = Color(0xFFD8D8D8)
 private val NumberTextColor = Color(0xFF3A3A3A)
 private val ScreenBg        = Color(0xFF121212)
+
+private fun clampPan(o: Offset, z: Float, w: Float, h: Float) =
+    Offset(o.x.coerceIn(w * (1f - z), 0f), o.y.coerceIn(h * (1f - z), 0f))
 
 // ── Pantalla principal ──────────────────────────────────────────────────────
 @Composable
@@ -68,6 +73,8 @@ fun ColoringEditorScreen(
 ) {
     val state by viewModel.editorState.collectAsStateWithLifecycle()
     val textMeasurer = rememberTextMeasurer()
+    var zoom by remember(drawingId) { mutableFloatStateOf(1f) }
+    var pan  by remember(drawingId) { mutableStateOf(Offset.Zero) }
 
     LaunchedEffect(drawingId) { viewModel.loadDrawing(drawingId) }
 
@@ -143,7 +150,9 @@ fun ColoringEditorScreen(
                     title           = drawing.title,
                     onBack          = onBack,
                     showNumbers     = state.showNumbers,
+                    fillZone        = state.fillZoneMode,
                     onToggleNumbers = viewModel::toggleShowNumbers,
+                    onToggleFill    = viewModel::toggleFillMode,
                     onResetClick    = viewModel::resetCurrentDrawing
                 )
 
@@ -194,32 +203,66 @@ fun ColoringEditorScreen(
                             .offsetX(shakeOffset.value)
                             .onSizeChanged { canvasSize = it }
                             .pointerInput(drawing.id) {
+                                val slop = viewConfiguration.touchSlop
                                 awaitEachGesture {
                                     lastActedRegionId = null
+                                    val down     = awaitFirstDown()
+                                    val viewSize = size.toSize()
+                                    var multi    = false
+                                    var painting = false
+                                    fun toLocal(p: Offset) = (p - pan) / zoom
 
-                                    val down = awaitFirstDown()
-                                    val firstHit = hitRegionId(down.position, size.toSize(), drawing)
-                                    if (firstHit != null) {
-                                        lastActedRegionId = firstHit
-                                        viewModel.onRegionTapped(firstHit)
-                                    }
+                                    while (true) {
+                                        val event   = awaitPointerEvent()
+                                        val pressed = event.changes.filter { it.pressed }
+                                        if (pressed.isEmpty()) break
 
-                                    if (drawing.renderMode == ColoringRenderMode.PIXEL_GRID) {
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            val pressed = event.changes.filter { it.pressed }
-                                            if (pressed.isEmpty()) break
-
-                                            val change = pressed.first()
-                                            val hit = hitRegionId(change.position, size.toSize(), drawing)
-                                            if (hit != null && hit != lastActedRegionId) {
-                                                lastActedRegionId = hit
-                                                viewModel.onRegionTapped(hit, isDrag = true)
+                                        if (pressed.size >= 2) {
+                                            multi = true
+                                            val a = pressed[0]; val b = pressed[1]
+                                            val prevDist = (a.previousPosition - b.previousPosition).getDistance()
+                                            val dist     = (a.position - b.position).getDistance()
+                                            val prevC    = (a.previousPosition + b.previousPosition) / 2f
+                                            val c        = (a.position + b.position) / 2f
+                                            if (prevDist > 0f) {
+                                                val newZoom = (zoom * dist / prevDist).coerceIn(1f, 6f)
+                                                val ratio   = newZoom / zoom
+                                                pan  = clampPan(c - (prevC - pan) * ratio, newZoom, viewSize.width, viewSize.height)
+                                                zoom = newZoom
                                             }
-                                            change.consume()
+                                            pressed.forEach { it.consume() }
+                                        } else if (!multi) {
+                                            val c = pressed.first()
+                                            // Un dedo: se empieza a pintar solo al superar el slop (evita pintar al iniciar un zoom)
+                                            if (!painting && drawing.renderMode == ColoringRenderMode.PIXEL_GRID &&
+                                                (c.position - down.position).getDistance() > slop) {
+                                                painting = true
+                                                hitRegionId(toLocal(down.position), viewSize, drawing)?.let {
+                                                    lastActedRegionId = it
+                                                    viewModel.onRegionTapped(it)
+                                                }
+                                            }
+                                            if (painting) {
+                                                val hit = hitRegionId(toLocal(c.position), viewSize, drawing)
+                                                if (hit != null && hit != lastActedRegionId) {
+                                                    lastActedRegionId = hit
+                                                    viewModel.onRegionTapped(hit, isDrag = true)
+                                                }
+                                                c.consume()
+                                            }
                                         }
                                     }
+                                    // Toque simple (sin arrastre ni segundo dedo)
+                                    if (!multi && !painting) {
+                                        hitRegionId(toLocal(down.position), viewSize, drawing)
+                                            ?.let { viewModel.onRegionTapped(it) }
+                                    }
                                 }
+                            }
+                            .graphicsLayer {
+                                scaleX = zoom; scaleY = zoom
+                                translationX = pan.x; translationY = pan.y
+                                transformOrigin = TransformOrigin(0f, 0f)
                             }
                     ) {
                         if (canvasSize == IntSize.Zero) return@Canvas
@@ -258,15 +301,34 @@ fun ColoringEditorScreen(
                             )
                         }
                     }
+                    if (zoom > 1.01f) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .clickWithSound(onClick = { zoom = 1f; pan = Offset.Zero })
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) { Text("🔍 ${"%.1f".format(zoom)}x", fontSize = 11.sp, color = Color.White) }
+                    }
+                }
+
+                val remainingByColor = remember(state.progress.coloredRegionIds, drawing) {
+                    drawing.regions
+                        .filter { it.id !in state.progress.coloredRegionIds }
+                        .groupingBy { it.correctColorNumber }
+                        .eachCount()
                 }
 
                 // ── Paleta + Pista ────────────────────────────────────────────────
                 ColoringPaletteRow(
-                    colors           = drawing.palette.colors,
-                    selectedNumber   = state.selectedColorNumber,
-                    onColorSelected  = viewModel::selectColor,
-                    onHintClick      = viewModel::triggerHint,
-                    hintEnabled      = state.selectedColorNumber != null
+                    colors          = drawing.palette.colors,
+                    selectedNumber  = state.selectedColorNumber,
+                    remaining       = remainingByColor,
+                    onColorSelected = viewModel::selectColor,
+                    onHintClick     = viewModel::triggerHint,
+                    hintEnabled     = state.selectedColorNumber != null
                 )
             }
 
@@ -501,7 +563,9 @@ private fun ColoringHeader(
     onBack:          () -> Unit,
     showNumbers:     Boolean,
     onToggleNumbers: () -> Unit,
-    onResetClick:    () -> Unit
+    onResetClick:    () -> Unit,
+    fillZone: Boolean,
+    onToggleFill: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -535,6 +599,13 @@ private fun ColoringHeader(
                     .clickWithSound(onClick = onToggleNumbers)
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) { Text(if (showNumbers) "👁️" else "🙈", fontSize = 14.sp) }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (fillZone) AppColors.Maldicion else AppColors.Sombra)
+                    .clickWithSound(onClick = onToggleFill)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) { Text(if (fillZone) "🪣" else "✏️", fontSize = 14.sp) }
 
             Box(
                 modifier = Modifier
@@ -597,6 +668,7 @@ private fun ColoringPaletteRow(
     selectedNumber:  Int?,
     onColorSelected: (Int) -> Unit,
     onHintClick:     () -> Unit,
+    remaining: Map<Int, Int>,
     hintEnabled:     Boolean
 ) {
     Row(
@@ -614,6 +686,7 @@ private fun ColoringPaletteRow(
                 PaletteSwatch(
                     paletteColor = paletteColor,
                     isSelected   = paletteColor.number == selectedNumber,
+                    remaining    = remaining[paletteColor.number] ?: 0,
                     onClick      = { onColorSelected(paletteColor.number) }
                 )
             }
@@ -637,6 +710,7 @@ private fun ColoringPaletteRow(
 private fun PaletteSwatch(
     paletteColor: ColoringPaletteColor,
     isSelected:   Boolean,
+    remaining:    Int,
     onClick:      () -> Unit
 ) {
     val scaleAnim by animateFloatAsState(
@@ -644,11 +718,14 @@ private fun PaletteSwatch(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "swatchScale"
     )
+    val done = remaining == 0
+    val fg   = textColorForSwatch(paletteColor.color)
 
     Box(
         modifier = Modifier
             .scale(scaleAnim)
-            .size(46.dp)
+            .size(50.dp)
+            .alpha(if (done) 0.4f else 1f)
             .clip(RoundedCornerShape(12.dp))
             .background(paletteColor.color)
             .clickWithSound(onClick = onClick),
@@ -656,19 +733,24 @@ private fun PaletteSwatch(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (isSelected) {
-                drawRoundRect(
-                    color        = Color.White,
-                    cornerRadius = CornerRadius(12.dp.toPx()),
-                    style        = Stroke(width = 3f)
-                )
+                drawRoundRect(Color.White, cornerRadius = CornerRadius(12.dp.toPx()), style = Stroke(width = 3f))
             }
         }
         Text(
-            text       = paletteColor.number.toString(),
+            text       = if (done) "✓" else paletteColor.number.toString(),
             fontSize   = 15.sp,
             fontWeight = FontWeight.ExtraBold,
-            color      = textColorForSwatch(paletteColor.color)
+            color      = fg
         )
+        if (!done) {
+            Text(
+                text       = remaining.toString(),
+                fontSize   = 8.sp,
+                fontWeight = FontWeight.Bold,
+                color      = fg.copy(alpha = 0.85f),
+                modifier   = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 2.dp)
+            )
+        }
     }
 }
 

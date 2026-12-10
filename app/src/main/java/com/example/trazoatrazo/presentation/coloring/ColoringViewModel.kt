@@ -10,6 +10,11 @@ import com.example.trazoatrazo.domain.data.coloringCatalog
 import com.example.trazoatrazo.domain.data.coloringCatalogById
 import com.example.trazoatrazo.domain.model.ColoringDrawing
 import com.example.trazoatrazo.domain.model.ColoringProgress
+import com.example.trazoatrazo.domain.model.ColoringRegion
+import com.example.trazoatrazo.domain.model.ColoringRenderMode
+import com.example.trazoatrazo.domain.model.starsFor
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,9 +23,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.example.trazoatrazo.domain.model.starsFor
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 
 // ── Estado de la lista/catálogo ────────────────────────────────────────────
 
@@ -70,7 +72,8 @@ data class ColoringEditorUiState(
     val hintActive: Boolean = false,
     val lastTapFeedback: ColoringTapFeedback? = null,
     val justCompleted: Boolean = false,
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val fillZoneMode: Boolean = true,
 ) {
     val totalRegions: Int get() = drawing?.totalRegions ?: 0
     val progressPercent: Int get() = progress.progressPercent(totalRegions)
@@ -79,6 +82,15 @@ data class ColoringEditorUiState(
 // ── ViewModel ────────────────────────────────────────────────────────────
 
 class ColoringViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository = ColoringRepository(
+        PixelArtDatabase.getInstance(application).coloringDrawingDao()
+    )
+
+    private val _editorState = MutableStateFlow(ColoringEditorUiState())
+    val editorState: StateFlow<ColoringEditorUiState> = _editorState.asStateFlow()
+
+    private var regionByCell: Map<Int, ColoringRegion> = emptyMap()
 
     private var persistJob: Job? = null
 
@@ -89,10 +101,6 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
             repository.saveProgress(progress)
         }
     }
-
-    private val repository = ColoringRepository(
-        PixelArtDatabase.getInstance(application).coloringDrawingDao()
-    )
 
     // ── Lista/catálogo ──────────────────────────────────────────────────────
 
@@ -128,9 +136,6 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
 
     // ── Editor ───────────────────────────────────────────────────────────────
 
-    private val _editorState = MutableStateFlow(ColoringEditorUiState())
-    val editorState: StateFlow<ColoringEditorUiState> = _editorState.asStateFlow()
-
     /**
      * Carga un dibujo en el editor: busca su definición estática en el
      * catálogo y su progreso persistido, luego marca el inicio ([ColoringRepository.ensureStarted])
@@ -141,6 +146,10 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
         val drawing = coloringCatalogById[drawingId] ?: run {
             _editorState.value = ColoringEditorUiState(isLoading = false); return
         }
+        regionByCell = if (drawing.renderMode == ColoringRenderMode.PIXEL_GRID)
+            drawing.regions.associateBy { it.cellRow * drawing.gridWidth + it.cellCol }
+        else emptyMap()
+
         viewModelScope.launch {
             persistJob?.join()                       // espera el guardado pendiente
             repository.ensureStarted(drawingId)
@@ -153,6 +162,11 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
     /** Cambia el color activo en la paleta — el usuario debe elegirlo antes de tocar regiones. */
     fun selectColor(number: Int) {
         _editorState.update { it.copy(selectedColorNumber = number, hintActive = false) }
+    }
+
+    /** Alterna el modo de rellenado (zona completa vs celda individual). */
+    fun toggleFillMode() {
+        _editorState.update { it.copy(fillZoneMode = !it.fillZoneMode) }
     }
 
     /** Alterna mostrar/ocultar los números guía dentro del dibujo (👁️ / 🙈). */
@@ -185,6 +199,24 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
         _editorState.update { it.copy(justCompleted = false) }
     }
 
+    /** Celdas contiguas (4 vecinos) con el mismo número que aún no están coloreadas. */
+    private fun zoneOf(start: ColoringRegion, gridWidth: Int, colored: Set<Int>): Set<Int> {
+        val result = mutableSetOf(start.id)
+        val queue = ArrayDeque<ColoringRegion>().apply { add(start) }
+        while (queue.isNotEmpty()) {
+            val r = queue.removeFirst()
+            for ((dr, dc) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+                val row = r.cellRow + dr
+                val col = r.cellCol + dc
+                if (row < 0 || col !in 0 until gridWidth) continue
+                val n = regionByCell[row * gridWidth + col] ?: continue
+                if (n.correctColorNumber == start.correctColorNumber &&
+                    n.id !in colored && result.add(n.id)) queue.add(n)
+            }
+        }
+        return result
+    }
+
     /**
      * El usuario toca una región del Canvas.
      *
@@ -196,47 +228,60 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
      *   y delega en el [ColoringRepository] correspondiente.
      */
     fun onRegionTapped(regionId: Int, isDrag: Boolean = false) {
-        val state = _editorState.value
+        val state   = _editorState.value
         val drawing = state.drawing ?: return
-        val selected = state.selectedColorNumber ?: return
         val current = state.progress
 
         if (regionId in current.coloredRegionIds) return
         val region = drawing.regions.firstOrNull { it.id == regionId } ?: return
+
+        // Sin color elegido: el toque lo selecciona (no cuenta como error ni pinta)
+        val selected = state.selectedColorNumber
+        if (selected == null) {
+            if (!isDrag) _editorState.update { it.copy(selectedColorNumber = region.correctColorNumber) }
+            return
+        }
+
         val now = System.currentTimeMillis()
 
         if (region.correctColorNumber == selected) {
-            val colored = current.coloredRegionIds + regionId
-            val correct = current.correctAttempts + 1
-            val done = colored.size >= drawing.totalRegions
+            val newIds = if (state.fillZoneMode)
+                zoneOf(region, drawing.gridWidth, current.coloredRegionIds) else setOf(regionId)
+            val colored = current.coloredRegionIds + newIds
+            val correct = current.correctAttempts + 1          // un relleno de zona = un acierto
+            val done    = colored.size >= drawing.totalRegions
             val updated = current.copy(
                 coloredRegionIds = colored,
-                correctAttempts = correct,
-                completedAt = if (done) now else current.completedAt,
-                starsEarned = if (done)
+                correctAttempts  = correct,
+                completedAt      = if (done) now else current.completedAt,
+                starsEarned      = if (done)
                     starsFor(correct.toFloat() / (correct + current.incorrectAttempts))
                 else current.starsEarned,
-                updatedAt = now
+                updatedAt        = now
             )
+
+            // Si ese color ya se terminó, pasar al siguiente que tenga celdas pendientes
+            val exhausted = drawing.regions.none { it.correctColorNumber == selected && it.id !in colored }
+            val nextColor = if (exhausted)
+                drawing.palette.colors.firstOrNull { c ->
+                    drawing.regions.any { it.correctColorNumber == c.number && it.id !in colored }
+                }?.number
+            else selected
+
             _editorState.update {
                 it.copy(
-                    progress = updated,
-                    lastTapFeedback = ColoringTapFeedback.Correct(regionId),
-                    justCompleted = !current.isCompleted && updated.isCompleted
+                    progress            = updated,
+                    selectedColorNumber = nextColor,
+                    lastTapFeedback     = ColoringTapFeedback.Correct(regionId),
+                    justCompleted       = !current.isCompleted && updated.isCompleted
                 )
             }
             persistProgress(updated, immediate = done)
         } else {
-            if (isDrag) return          // arrastrar sobre otras celdas no penaliza
-            val updated = current.copy(
-                incorrectAttempts = current.incorrectAttempts + 1,
-                updatedAt = now
-            )
+            if (isDrag) return
+            val updated = current.copy(incorrectAttempts = current.incorrectAttempts + 1, updatedAt = now)
             _editorState.update {
-                it.copy(
-                    progress = updated,
-                    lastTapFeedback = ColoringTapFeedback.Incorrect(regionId)
-                )
+                it.copy(progress = updated, lastTapFeedback = ColoringTapFeedback.Incorrect(regionId))
             }
             persistProgress(updated)
         }
