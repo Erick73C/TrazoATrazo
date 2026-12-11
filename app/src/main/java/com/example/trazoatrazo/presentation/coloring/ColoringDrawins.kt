@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -42,6 +41,9 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.example.trazoatrazo.domain.model.displayTitle
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Pantalla de catálogo de "Dibujos para colorear" rediseñada.
@@ -65,6 +67,30 @@ fun ColoringListScreen(
         else listState.items.filter { it.drawing.category == selectedCategory }
     }
 
+    var lockedMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(lockedMessage) {
+        if (lockedMessage != null) { delay(2600.milliseconds); lockedMessage = null }
+    }
+
+// Solo categorías que tienen dibujos (SHAPES está vacía)
+    val visibleCategories = remember(listState.items) {
+        ColoringCategory.entries.filter { c -> listState.items.any { it.drawing.category == c } }
+    }
+
+// A medias primero · sin empezar · completados · bloqueados (el orden dentro de cada grupo se mantiene)
+    val sortedItems = remember(filteredItems, daysOpenedCount) {
+        filteredItems.sortedBy { item ->
+            val req = item.drawing.unlockRequirement
+            val locked = !item.isUnlocked || (req != null && daysOpenedCount < req.requiredDaysOpened)
+            when {
+                locked                        -> 3
+                item.progressPercent in 1..99 -> 0
+                item.isCompleted              -> 2
+                else                          -> 1
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -78,6 +104,7 @@ fun ColoringListScreen(
 
             CategoryFilterRow(
                 selectedCategory = selectedCategory,
+                categories = visibleCategories,
                 onCategorySelected = { cat ->
                     selectedCategory = if (selectedCategory == cat) null else cat
                 }
@@ -102,7 +129,7 @@ fun ColoringListScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    items(filteredItems, key = { it.drawing.id }) { item ->
+                    items(sortedItems, key = { it.drawing.id }) { item ->
                         val raceLocked = remember(item.drawing.id, daysOpenedCount) {
                             val req = item.drawing.unlockRequirement
                             req != null && daysOpenedCount < req.requiredDaysOpened
@@ -114,10 +141,30 @@ fun ColoringListScreen(
                             isLocked = !fullyUnlocked,
                             onClick = {
                                 if (fullyUnlocked) onDrawingClick(item.drawing.id)
+                                else lockedMessage = if (!item.isUnlocked) {
+                                    "🔒 Completa el dibujo anterior para desbloquear este"
+                                } else {
+                                    val req  = item.drawing.unlockRequirement!!
+                                    val left = req.requiredDaysOpened - daysOpenedCount
+                                    "${req.lockedMessage} (faltan $left ${if (left == 1) "día" else "días"})"
+                                }
                             }
                         )
                     }
                 }
+            }
+        }
+
+        lockedMessage?.let { msg ->
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 24.dp, vertical = 32.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.Black.copy(alpha = 0.85f))
+                    .padding(horizontal = 18.dp, vertical = 12.dp)
+            ) {
+                Text(msg, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
         }
     }
@@ -216,6 +263,7 @@ private fun ColoringListHeader(onBack: () -> Unit, totalCount: Int) {
 @Composable
 private fun CategoryFilterRow(
     selectedCategory: ColoringCategory?,
+    categories: List<ColoringCategory>,
     onCategorySelected: (ColoringCategory) -> Unit
 ) {
     LazyRow(
@@ -223,7 +271,7 @@ private fun CategoryFilterRow(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        items(ColoringCategory.entries) { category ->
+        items(categories) { category ->
             val isSelected = category == selectedCategory
             val accentColor = getCategoryAccent(category)
 
@@ -342,7 +390,7 @@ private fun ColoringDrawingCard(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = drawing.title,
+                text = drawing.displayTitle(item.progress),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isLocked) AppColors.Eco else AppColors.Reversa,
@@ -354,21 +402,33 @@ private fun ColoringDrawingCard(
 
             when {
                 isLocked -> Text(
-                    "Bloqueado",
+                    text = "Bloqueado",
                     fontSize = 10.sp,
                     color = AppColors.Eco,
                     fontWeight = FontWeight.Medium
                 )
-
-                item.progressPercent in 1..99 -> ProgressPill(
-                    percent = item.progressPercent,
-                    accentColor = accentColor
-                )
-
+                item.progressPercent in 1..99 -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ProgressPill(percent = item.progressPercent, accentColor = accentColor)
+                        Text(
+                            text = "▶ CONTINUAR",
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Black,
+                            color = accentColor,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                }
                 item.progress.bestStars > 0 -> StarsRow(stars = item.progress.bestStars)
                 else -> Text(
-                    "¡A COLOR!", fontSize = 9.sp, color = accentColor.copy(alpha = 0.8f),
-                    fontWeight = FontWeight.Black, letterSpacing = 1.sp
+                    text = "¡A COLOR!",
+                    fontSize = 9.sp,
+                    color = accentColor.copy(alpha = 0.8f),
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.sp
                 )
             }
             Spacer(Modifier.height(4.dp))

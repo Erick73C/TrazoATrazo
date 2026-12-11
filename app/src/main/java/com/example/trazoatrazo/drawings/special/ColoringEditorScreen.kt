@@ -64,7 +64,11 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
-
+import com.example.trazoatrazo.domain.model.displayTitle
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.trazoatrazo.audio.soundClick
+import androidx.compose.ui.window.Dialog
 
 // ── Paleta interna de la pantalla (independiente del tema de la app) ──────────
 private val UncoloredFill   = Color(0xFFF2F2F2)
@@ -115,6 +119,7 @@ fun ColoringEditorScreen(
     // ── Revelado al terminar ────────────────────────────────────────────────
     val reveal = remember { Animatable(0f) }
     var showCompletion by remember { mutableStateOf(false) }
+    var showResetConfirm by remember { mutableStateOf(false) }//Mostrar alerta de reinicio
 
     LaunchedEffect(state.justCompleted) {
         if (state.justCompleted) {
@@ -161,10 +166,19 @@ fun ColoringEditorScreen(
     var flashIsCorrect by remember { mutableStateOf(true) }
     val flashAlpha = remember { Animatable(0f) }
     val shakeOffset = remember { Animatable(0f) }
+    val haptic = LocalHapticFeedback.current
+    val tick = soundClick(delayMs = 0) { }          // reproduce el sonido configurado en Ajustes
+    var lastFeedbackAt by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(state.lastTapFeedback) {
         when (val feedback = state.lastTapFeedback) {
             is ColoringTapFeedback.Correct -> {
+                val now = System.currentTimeMillis()
+                if (now - lastFeedbackAt > 120) {        // evita vibrar sin parar al arrastrar
+                    lastFeedbackAt = now
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    tick()
+                }
                 flashRegionId = feedback.regionId
                 flashIsCorrect = true
                 flashAlpha.snapTo(1f)
@@ -172,6 +186,7 @@ fun ColoringEditorScreen(
                 viewModel.consumeTapFeedback()
             }
             is ColoringTapFeedback.Incorrect -> {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 flashRegionId = feedback.regionId
                 flashIsCorrect = false
                 flashAlpha.snapTo(1f)
@@ -223,7 +238,7 @@ fun ColoringEditorScreen(
             Column(modifier = Modifier.fillMaxSize()) {
 
                 ColoringHeader(
-                    title           = drawing.title,
+                    title = drawing.displayTitle(state.progress),
                     onBack          = onBack,
                     showNumbers     = state.showNumbers,
                     fillZone        = state.fillZoneMode,
@@ -231,7 +246,9 @@ fun ColoringEditorScreen(
                     onToggleNumbers = viewModel::toggleShowNumbers,
                     onToggleFill    = viewModel::toggleFillMode,
                     onSave          = saveImage,
-                    onResetClick    = viewModel::resetCurrentDrawing
+                    onResetClick = {
+                        if (state.progress.coloredCount > 0) showResetConfirm = true
+                    },
                 )
 
                 ProgressIndicator(
@@ -424,6 +441,7 @@ fun ColoringEditorScreen(
                     accuracyPercent = state.progress.accuracyPercent,
                     elapsedMillis   = state.progress.elapsedMillis(),
                     onSave          = saveImage,
+                    drawingTitle = drawing.title,
                     onRepeat        = {
                         showCompletion = false
                         viewModel.consumeCompletion()
@@ -435,6 +453,42 @@ fun ColoringEditorScreen(
                         onBack()
                     }
                 )
+            }
+            if (showResetConfirm) {
+                Dialog(onDismissRequest = { showResetConfirm = false }) {
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(AppColors.Sombra)
+                            .padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text("🔄 ¿Empezar de nuevo?", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
+                        Text(
+                            "Se borrará lo que has coloreado. Tu mejor puntuación se conserva.",
+                            fontSize = 13.sp, color = AppColors.Eco, lineHeight = 18.sp
+                        )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickWithSound(onClick = { showResetConfirm = false })
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) { Text("Cancelar", color = AppColors.Eco, fontSize = 13.sp) }
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(AppColors.Sukuna)
+                                    .clickWithSound(onClick = {
+                                        showResetConfirm = false
+                                        viewModel.resetCurrentDrawing()
+                                    })
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) { Text("Reiniciar", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -876,7 +930,8 @@ private fun CompletionDialog(
     elapsedMillis:   Long,
     onSave:          () -> Unit,
     onRepeat:        () -> Unit,
-    onExit:          () -> Unit
+    onExit:          () -> Unit,
+    drawingTitle: String
 ) {
     val timeText = remember(elapsedMillis) {
         val totalSeconds = elapsedMillis / 1000
@@ -911,6 +966,12 @@ private fun CompletionDialog(
                     fontSize   = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color      = AppColors.Reversa
+                )
+                Text(
+                    text       = "Era: $drawingTitle",
+                    fontSize   = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color      = AppColors.Tecnica
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

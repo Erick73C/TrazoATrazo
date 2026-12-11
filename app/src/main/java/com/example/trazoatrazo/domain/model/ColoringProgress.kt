@@ -98,3 +98,7 @@ fun starsFor(accuracy: Float): Int = when {
     accuracy >= 0.8f  -> 2
     else              -> 1
 }
+
+/** Nombre visible: "???" hasta que el dibujo se haya completado al menos una vez. */
+fun ColoringDrawing.displayTitle(progress: ColoringProgress): String =
+    if (progress.hasCompletedBefore) title else "???"
