@@ -10,6 +10,7 @@ object Routes {
     fun category(categoryId: String) = "category/$categoryId"
 
     const val SETTINGS = "settings"
+    const val UPDATE_NOTES = "update_notes"
     const val LETTER   = "letter"
     const val LETTER_CONTENT = "letter_content"
 

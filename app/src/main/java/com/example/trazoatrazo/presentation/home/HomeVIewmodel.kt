@@ -1,18 +1,26 @@
 package com.example.trazoatrazo.presentation.home
 
+import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import com.example.trazoatrazo.utils.luminance
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.trazoatrazo.data.UpdatePreferences
+import com.example.trazoatrazo.domain.data.UpdateNotesCatalog
 import com.example.trazoatrazo.domain.model.SpecialEvent
+import com.example.trazoatrazo.domain.model.UpdateNotes
 import com.example.trazoatrazo.navigation.Routes
 import com.example.trazoatrazo.ui.theme.AppColors
 import com.example.trazoatrazo.utils.EventDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 // ── Modelos de Datos para la UI ───────────────────────────────────────────────
 @Immutable
@@ -73,12 +81,17 @@ data class HomeUiState(
     val activeEvent:    SpecialEvent? = null,
     val tabs:           List<TabInfo> = emptyList(),
     val showEventInfo:  Boolean = false,
-    val unlockBannerMessage: String? = null
+    val unlockBannerMessage: String? = null,
+    val showUpdateNotes: Boolean = false,
+    val updateNotes: UpdateNotes? = null
 )
 
 // ── ViewModel ─────────────────────────────────────────────────────────────────
 @Stable
-class HomeViewModel : ViewModel() {
+class HomeViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val updatePrefs = UpdatePreferences(application)
+
     private companion object {
 
         val MESSAGES = listOf(
@@ -246,6 +259,51 @@ class HomeViewModel : ViewModel() {
         val event = EventDetector.activeEventToday()
         _uiState.update { it.copy(activeEvent = event) }
         refreshWelcomeMessageForEvent(event)
+        checkAppVersionUpdate()
+    }
+
+    /**
+     * Verifica si la app ha cambiado de versión desde la última ejecución.
+     * Si es una versión nueva, activa las notas de actualización en la UI.
+     */
+    private fun checkAppVersionUpdate() {
+        val currentVersion = getAppVersionName(getApplication())
+        viewModelScope.launch {
+            val lastSeenVersion = updatePrefs.getLastSeenVersionFlow().firstOrNull()
+            if (lastSeenVersion != currentVersion) {
+                val notes = UpdateNotesCatalog.getNotesForVersion(currentVersion)
+                _uiState.update { current ->
+                    current.copy(
+                        showUpdateNotes = true,
+                        updateNotes = notes
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Cierra el cuadro de diálogo de notas de actualización y registra
+     * la versión actual en DataStore para no volver a mostrarlo hasta la siguiente actualización.
+     */
+    fun dismissUpdateNotes() {
+        val currentVersion = getAppVersionName(getApplication())
+        viewModelScope.launch {
+            updatePrefs.saveLastSeenVersion(currentVersion)
+            _uiState.update { it.copy(showUpdateNotes = false) }
+        }
+    }
+
+    /**
+     * Obtiene el nombre de la versión definida en el manifiesto o build.gradle.
+     */
+    private fun getAppVersionName(context: Context): String {
+        return try {
+            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            pInfo.versionName ?: "1.0.0"
+        } catch (e: Exception) {
+            "1.0.0"
+        }
     }
 
     /**

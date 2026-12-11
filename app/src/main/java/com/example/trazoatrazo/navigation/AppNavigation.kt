@@ -74,6 +74,7 @@ import com.example.trazoatrazo.presentation.collectibles.CollectionViewModel
 import com.example.trazoatrazo.presentation.collectibles.BoxesInventoryScreen
 import com.example.trazoatrazo.presentation.collectibles.BoxOpeningScreen
 import com.example.trazoatrazo.presentation.collectibles.BoxViewModel
+import com.example.trazoatrazo.presentation.notes.UpdateNotesHistoryScreen
 
 @Composable
 fun AppNavigation(
@@ -121,10 +122,17 @@ fun AppNavigation(
                             },
                             onLetterClick = { navController.navigate(Routes.LETTER) },
                             onSettingsClick = { navController.navigate(Routes.SETTINGS) },
+                            onUpdateNotesClick = { navController.navigate(Routes.UPDATE_NOTES) },
                             onMyCreationsClick = { navController.navigate(Routes.MY_CREATIONS) },
                             onColoringClick = { navController.navigate(Routes.COLORING_LIST) },
                             onCollectiblesClick = { navController.navigate(Routes.COLLECTIBLES) },
                             onBoxesClick = { navController.navigate(Routes.BOXES) }
+                        )
+                    }
+
+                    composable(Routes.UPDATE_NOTES) {
+                        UpdateNotesHistoryScreen(
+                            onBack = { navController.popBackStack() }
                         )
                     }
 

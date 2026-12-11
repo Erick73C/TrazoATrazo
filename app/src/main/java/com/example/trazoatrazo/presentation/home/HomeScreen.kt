@@ -78,6 +78,7 @@ import com.example.trazoatrazo.utils.CapsuleUtils
 import com.example.trazoatrazo.presentation.usage.AppUsageViewModel
 import com.example.trazoatrazo.ui.components.EventInfoBox
 import com.example.trazoatrazo.ui.components.UnlockBanner
+import com.example.trazoatrazo.ui.components.UpdateNotesDialog
 import com.example.trazoatrazo.utils.NotificationHelper
 import com.example.trazoatrazo.utils.UnlockUtils
 import java.util.Random
@@ -90,6 +91,7 @@ fun HomeScreen(
     onDrawingClick: (categoryId: String, drawingId: String) -> Unit,
     onLetterClick:  () -> Unit,
     onSettingsClick: () -> Unit,
+    onUpdateNotesClick: () -> Unit = {},
     onMyCreationsClick: () -> Unit,
     onColoringClick: () -> Unit,
     onCollectiblesClick: () -> Unit = {},
@@ -170,6 +172,7 @@ fun HomeScreen(
                 activeEvent       = uiState.activeEvent,
                 streakCount       = daysOpenedCount,
                 onSettingsClick   = onSettingsClick,
+                onUpdateNotesClick = onUpdateNotesClick,
                 onEventClick       = { viewModel.toggleEventInfo(true) },
                 transparency      = transparency
             )
@@ -271,6 +274,14 @@ fun HomeScreen(
                 }
             )
         }
+
+        val updateNotes = uiState.updateNotes
+        if (uiState.showUpdateNotes && updateNotes != null) {
+            UpdateNotesDialog(
+                updateNotes = updateNotes,
+                onDismiss   = viewModel::dismissUpdateNotes
+            )
+        }
     }
 }
 
@@ -282,6 +293,7 @@ private fun HomeHeader(
     activeEvent:       SpecialEvent?,
     streakCount:       Int,
     onSettingsClick:   () -> Unit,
+    onUpdateNotesClick: () -> Unit,
     onEventClick:      () -> Unit,
     transparency:      Float
 ) {
@@ -365,12 +377,20 @@ private fun HomeHeader(
                         )
                     }
 
-                    Text(
-                        text     = "V 5.3",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color    = appColors.reversaSuave.copy(alpha = 0.6f)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(appColors.sombra.copy(alpha = 0.5f))
+                            .clickWithSound(onClick = onUpdateNotesClick)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text     = "📜 V 5.4",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color    = appColors.tecnica
+                        )
+                    }
                 }
             }
 
@@ -384,6 +404,12 @@ private fun HomeHeader(
                     )
                 }
                 
+                HeaderActionButton(
+                    content = { Text("📜", fontSize = 18.sp) },
+                    onClick = onUpdateNotesClick,
+                    transparency = transparency
+                )
+
                 HeaderActionButton(
                     content = { Text("⚙️", fontSize = 18.sp) },
                     onClick = onSettingsClick,
