@@ -34,5 +34,7 @@ data class ColoringDrawingEntity(
     val startedAt:           Long? = null,
     val completedAt:         Long? = null,
     val starsEarned:         Int = 0,
-    val updatedAt:           Long = System.currentTimeMillis()
+    val updatedAt:           Long = System.currentTimeMillis(),
+    val playTimeMillis: Long = 0L,
+    val bestStars:      Int  = 0
 )

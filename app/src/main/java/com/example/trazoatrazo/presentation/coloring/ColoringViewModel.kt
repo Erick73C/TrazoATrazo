@@ -74,6 +74,7 @@ data class ColoringEditorUiState(
     val justCompleted: Boolean = false,
     val isLoading: Boolean = true,
     val fillZoneMode: Boolean = true,
+    val isNewBest: Boolean = false,
 ) {
     val totalRegions: Int get() = drawing?.totalRegions ?: 0
     val progressPercent: Int get() = progress.progressPercent(totalRegions)
@@ -82,6 +83,11 @@ data class ColoringEditorUiState(
 // ── ViewModel ────────────────────────────────────────────────────────────
 
 class ColoringViewModel(application: Application) : AndroidViewModel(application) {
+
+    private var resumedAt: Long? = null
+
+    private fun playTimeNow(p: ColoringProgress, now: Long): Long =
+        p.playTimeMillis + (resumedAt?.let { (now - it).coerceAtLeast(0L) } ?: 0L)
 
     private val repository = ColoringRepository(
         PixelArtDatabase.getInstance(application).coloringDrawingDao()
@@ -102,6 +108,22 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun onScreenResumed() { resumedAt = System.currentTimeMillis() }
+
+    fun onScreenPaused() {
+        val start = resumedAt ?: return
+        resumedAt = null
+        val s = _editorState.value
+        if (s.drawing == null || s.progress.isCompleted) return
+        val now = System.currentTimeMillis()
+        val updated = s.progress.copy(
+            playTimeMillis = s.progress.playTimeMillis + (now - start).coerceAtLeast(0L),
+            updatedAt      = now
+        )
+        _editorState.update { it.copy(progress = updated) }
+        persistProgress(updated, immediate = true)
+    }
+
     // ── Lista/catálogo ──────────────────────────────────────────────────────
 
     /**
@@ -118,7 +140,7 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
                     val progress =
                         progressMap[drawing.id] ?: ColoringProgress(drawingId = drawing.id)
                     val previousCompleted = drawing.requiredPreviousId
-                        ?.let { progressMap[it]?.isCompleted == true }
+                        ?.let { progressMap[it]?.hasCompletedBefore == true }
                         ?: true
                     ColoringDrawingUiItem(
                         drawing = drawing,
@@ -196,7 +218,7 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
 
     /** Limpia el flag de finalización una vez que la UI ya mostró la animación/diálogo. */
     fun consumeCompletion() {
-        _editorState.update { it.copy(justCompleted = false) }
+        _editorState.update { it.copy(justCompleted = false, isNewBest = false) }
     }
 
     /** Celdas contiguas (4 vecinos) con el mismo número que aún no están coloreadas. */
@@ -248,15 +270,17 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
             val newIds = if (state.fillZoneMode)
                 zoneOf(region, drawing.gridWidth, current.coloredRegionIds) else setOf(regionId)
             val colored = current.coloredRegionIds + newIds
-            val correct = current.correctAttempts + 1          // un relleno de zona = un acierto
+            val correct = current.correctAttempts + 1
             val done    = colored.size >= drawing.totalRegions
+            val stars   = if (done) starsFor(correct.toFloat() / (correct + current.incorrectAttempts))
+            else current.starsEarned
             val updated = current.copy(
                 coloredRegionIds = colored,
                 correctAttempts  = correct,
                 completedAt      = if (done) now else current.completedAt,
-                starsEarned      = if (done)
-                    starsFor(correct.toFloat() / (correct + current.incorrectAttempts))
-                else current.starsEarned,
+                starsEarned      = stars,
+                bestStars        = if (done) maxOf(current.bestStars, stars) else current.bestStars,
+                playTimeMillis   = if (done) playTimeNow(current, now) else current.playTimeMillis,
                 updatedAt        = now
             )
 
@@ -273,7 +297,8 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
                     progress            = updated,
                     selectedColorNumber = nextColor,
                     lastTapFeedback     = ColoringTapFeedback.Correct(regionId),
-                    justCompleted       = !current.isCompleted && updated.isCompleted
+                    justCompleted = !current.isCompleted && updated.isCompleted,
+                    isNewBest     = done && current.bestStars in 1 until stars
                 )
             }
             persistProgress(updated, immediate = done)
@@ -289,6 +314,7 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
 
     /** Reinicia el progreso del dibujo actual (borra Room y recarga en blanco). */
     fun resetCurrentDrawing() {
+        resumedAt = System.currentTimeMillis()
         val drawingId = _editorState.value.drawing?.id ?: return
         persistJob?.cancel()                         // evita que un guardado viejo reviva el progreso
         viewModelScope.launch {

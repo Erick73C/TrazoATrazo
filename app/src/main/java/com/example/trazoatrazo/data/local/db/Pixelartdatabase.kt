@@ -42,7 +42,7 @@ import com.example.trazoatrazo.data.local.entity.StrokeEntity
         ColoringDrawingEntity::class,
         FigureInventoryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class PixelArtDatabase : RoomDatabase() {
@@ -112,6 +112,15 @@ abstract class PixelArtDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `coloring_progress` ADD COLUMN `playTimeMillis` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `coloring_progress` ADD COLUMN `bestStars` INTEGER NOT NULL DEFAULT 0")
+                // Los dibujos ya completados conservan sus estrellas como récord
+                db.execSQL("UPDATE `coloring_progress` SET `bestStars` = `starsEarned`")
+            }
+        }
+
         fun getInstance(context: Context): PixelArtDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -119,7 +128,7 @@ abstract class PixelArtDatabase : RoomDatabase() {
                     PixelArtDatabase::class.java,
                     "pixel_art.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     // Red de seguridad SOLO para casos no cubiertos por
                     // una migración explícita (ej. saltar de v1 a v3 sin
                     // pasar por v2). Con MIGRATION_1_2 declarada arriba,

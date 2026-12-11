@@ -39,7 +39,9 @@ data class ColoringProgress(
     val startedAt:         Long? = null,
     val completedAt:       Long? = null,
     val starsEarned:       Int = 0,
-    val updatedAt:         Long = System.currentTimeMillis()
+    val updatedAt:         Long = System.currentTimeMillis(),
+    val playTimeMillis: Long = 0L,
+    val bestStars:      Int  = 0     // mejor puntuación histórica (sobrevive al "Repetir")
 ) {
     /** true si ya se coloreó completamente (usado antes de tener [totalRegions] a mano). */
     val isCompleted: Boolean get() = completedAt != null
@@ -74,11 +76,11 @@ data class ColoringProgress(
     val accuracyPercent: Int get() = (accuracy * 100).toInt()
 
     /** Tiempo transcurrido en milisegundos. Usa `now` mientras no esté completado. */
-    fun elapsedMillis(now: Long = System.currentTimeMillis()): Long {
-        val start = startedAt ?: return 0L
-        val end = completedAt ?: now
-        return (end - start).coerceAtLeast(0L)
-    }
+    /** Tiempo jugado acumulado (ya no depende de startedAt/completedAt). */
+    fun elapsedMillis(now: Long = System.currentTimeMillis()): Long = playTimeMillis
+
+    /** true si alguna vez se completó, aunque luego se haya reiniciado. */
+    val hasCompletedBefore: Boolean get() = bestStars > 0 || isCompleted
 }
 
 /**

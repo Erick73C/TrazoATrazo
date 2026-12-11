@@ -30,19 +30,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.trazoatrazo.audio.clickWithSound
 import com.example.trazoatrazo.domain.model.ColoringCategory
 import com.example.trazoatrazo.domain.model.ColoringDrawing
-import com.example.trazoatrazo.domain.model.ColoringPalette
-import com.example.trazoatrazo.domain.model.ColoringProgress
 import com.example.trazoatrazo.domain.model.ColoringRenderMode
 import com.example.trazoatrazo.presentation.usage.AppUsageViewModel
 import com.example.trazoatrazo.ui.theme.AppColors
-import com.example.trazoatrazo.ui.theme.TrazoATrazoTheme
-import com.example.trazoatrazo.utils.UnlockUtils
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 
 /**
  * Pantalla de catálogo de "Dibujos para colorear" rediseñada.
@@ -93,7 +92,12 @@ fun ColoringListScreen(
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = 32.dp
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.weight(1f)
@@ -126,8 +130,16 @@ private fun BackgroundDecorations() {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val color = AppColors.Eco.copy(alpha = 0.05f)
         drawCircle(color = color, radius = 120.dp.toPx(), center = Offset(0f, 150.dp.toPx()))
-        drawCircle(color = color, radius = 180.dp.toPx(), center = Offset(size.width, 450.dp.toPx()))
-        drawCircle(color = color, radius = 90.dp.toPx(), center = Offset(size.width * 0.15f, size.height * 0.85f))
+        drawCircle(
+            color = color,
+            radius = 180.dp.toPx(),
+            center = Offset(size.width, 450.dp.toPx())
+        )
+        drawCircle(
+            color = color,
+            radius = 90.dp.toPx(),
+            center = Offset(size.width * 0.15f, size.height * 0.85f)
+        )
     }
 }
 
@@ -307,8 +319,8 @@ private fun ColoringDrawingCard(
             ) {
                 ColoringDrawingPreview(
                     drawing = drawing,
+                    coloredIds = item.progress.coloredRegionIds,
                     isLocked = isLocked,
-                    showColors = item.isCompleted || item.progressPercent > 30,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(8.dp)
@@ -341,29 +353,23 @@ private fun ColoringDrawingCard(
             Spacer(Modifier.height(6.dp))
 
             when {
-                isLocked -> {
-                    Text(
-                        text = "Bloqueado",
-                        fontSize = 10.sp,
-                        color = AppColors.Eco,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                item.isCompleted -> {
-                    StarsRow(stars = item.progress.starsEarned)
-                }
-                item.progressPercent > 0 -> {
-                    ProgressPill(percent = item.progressPercent, accentColor = accentColor)
-                }
-                else -> {
-                    Text(
-                        text = "¡A COLOR!",
-                        fontSize = 9.sp,
-                        color = accentColor.copy(alpha = 0.8f),
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp
-                    )
-                }
+                isLocked -> Text(
+                    "Bloqueado",
+                    fontSize = 10.sp,
+                    color = AppColors.Eco,
+                    fontWeight = FontWeight.Medium
+                )
+
+                item.progressPercent in 1..99 -> ProgressPill(
+                    percent = item.progressPercent,
+                    accentColor = accentColor
+                )
+
+                item.progress.bestStars > 0 -> StarsRow(stars = item.progress.bestStars)
+                else -> Text(
+                    "¡A COLOR!", fontSize = 9.sp, color = accentColor.copy(alpha = 0.8f),
+                    fontWeight = FontWeight.Black, letterSpacing = 1.sp
+                )
             }
             Spacer(Modifier.height(4.dp))
         }
@@ -373,72 +379,65 @@ private fun ColoringDrawingCard(
 @Composable
 private fun ColoringDrawingPreview(
     drawing: ColoringDrawing,
+    coloredIds: Set<Int>,
     modifier: Modifier = Modifier,
-    isLocked: Boolean = false,
-    showColors: Boolean = false
+    isLocked: Boolean = false
 ) {
-    // Usamos colores fijos para el preview para que parezca un dibujo en papel
-    // y no se vea afectado por el cambio de tema oscuro/claro de la app.
-    val paperWhite = Color.White
-    val lockedGray = Color(0xFFF2F2F2)
-    val outlineColor = if (isLocked) Color(0xFFD1D1D1) else Color(0xFF333333).copy(alpha = 0.2f)
+    val silhouette = Color(0xFFEDEDED)
+    val lockedGray = Color(0xFFD9D9D9)
+
+    fun colorOf(regionId: Int, number: Int): Color = when {
+        isLocked -> lockedGray
+        regionId in coloredIds -> drawing.palette.colorFor(number) ?: silhouette
+        else -> silhouette
+    }
+
+    val bitmap = remember(drawing.id, coloredIds, isLocked) {
+        if (drawing.renderMode != ColoringRenderMode.PIXEL_GRID || drawing.gridWidth <= 0) null
+        else {
+            val bmp = ImageBitmap(drawing.gridWidth, drawing.gridHeight)
+            val canvas = androidx.compose.ui.graphics.Canvas(bmp)
+            val paint = androidx.compose.ui.graphics.Paint()
+            drawing.regions.forEach { r ->
+                paint.color = colorOf(r.id, r.correctColorNumber)
+                canvas.drawRect(
+                    r.cellCol.toFloat(), r.cellRow.toFloat(),
+                    r.cellCol + 1f, r.cellRow + 1f, paint
+                )
+            }
+            bmp
+        }
+    }
 
     Canvas(modifier = modifier) {
-        val size = this.size
-        val scaleX = size.width
-        val scaleY = size.height
-
-        when (drawing.renderMode) {
-            ColoringRenderMode.VECTOR -> {
-                drawing.regions.forEach { region ->
-                    val path = Path().apply {
-                        region.outline.forEachIndexed { index, offset ->
-                            val x = offset.x * scaleX
-                            val y = offset.y * scaleY
-                            if (index == 0) moveTo(x, y) else lineTo(x, y)
-                        }
-                        close()
+        if (bitmap != null) {
+            val cell = minOf(size.width / drawing.gridWidth, size.height / drawing.gridHeight)
+            val w = (cell * drawing.gridWidth).toInt()
+            val h = (cell * drawing.gridHeight).toInt()
+            drawImage(
+                image = bitmap,
+                dstOffset = IntOffset(
+                    ((size.width - w) / 2f).toInt(),
+                    ((size.height - h) / 2f).toInt()
+                ),
+                dstSize = IntSize(w, h),
+                filterQuality = FilterQuality.None
+            )
+        } else {
+            drawing.regions.forEach { region ->
+                val path = Path().apply {
+                    region.outline.forEachIndexed { i, o ->
+                        if (i == 0) moveTo(o.x * size.width, o.y * size.height)
+                        else lineTo(o.x * size.width, o.y * size.height)
                     }
-
-                    val color = when {
-                        isLocked -> lockedGray
-                        showColors -> drawing.palette.colorFor(region.correctColorNumber)?.copy(alpha = 0.8f) ?: paperWhite
-                        else -> paperWhite
-                    }
-
-                    drawPath(path, color = color)
-                    drawPath(
-                        path,
-                        color = outlineColor,
-                        style = Stroke(width = 1.dp.toPx())
-                    )
+                    close()
                 }
-            }
-            ColoringRenderMode.PIXEL_GRID -> {
-                val cell = minOf(scaleX / drawing.gridWidth, scaleY / drawing.gridHeight)
-                val offX = (scaleX - cell * drawing.gridWidth) / 2f
-                val offY = (scaleY - cell * drawing.gridHeight) / 2f
-                drawing.regions.forEach { region ->
-                    val color = when {
-                        isLocked -> lockedGray
-                        showColors -> drawing.palette.colorFor(region.correctColorNumber)?.copy(alpha = 0.8f) ?: paperWhite
-                        else -> paperWhite
-                    }
-
-                    drawRect(
-                        color = color,
-                        topLeft = Offset(offX + region.cellCol * cell, offY + region.cellRow * cell),
-                        size    = Size(cell, cell)
-                    )
-                    
-                    // Contorno sutil para las celdas en el preview
-                    drawRect(
-                        color = outlineColor,
-                        topLeft = Offset(offX + region.cellCol * cell, offY + region.cellRow * cell),
-                        size    = Size(cell, cell),
-                        style = Stroke(width = 0.5.dp.toPx())
-                    )
-                }
+                drawPath(path, color = colorOf(region.id, region.correctColorNumber))
+                drawPath(
+                    path,
+                    color = Color(0xFF333333).copy(alpha = 0.2f),
+                    style = Stroke(1.dp.toPx())
+                )
             }
         }
     }

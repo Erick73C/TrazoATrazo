@@ -94,9 +94,20 @@ class ColoringRepository(private val dao: ColoringDrawingDao) {
         return updated
     }
 
-    /** Reinicia el progreso de un dibujo (borra la fila por completo). */
+    /** Reinicia el progreso de un dibujo (no borra el record). */
     suspend fun resetProgress(drawingId: String) {
-        dao.clearProgress(drawingId)
+        val current = getProgress(drawingId)
+        if (current.bestStars > 0) {
+            dao.upsertProgress(
+                ColoringProgress(
+                    drawingId = drawingId,
+                    bestStars = current.bestStars,
+                    startedAt = System.currentTimeMillis()
+                ).toEntity()
+            )
+        } else {
+            dao.clearProgress(drawingId)
+        }
     }
 
     // ── Mappers privados ─────────────────────────────────────────────────────
@@ -114,7 +125,9 @@ class ColoringRepository(private val dao: ColoringDrawingDao) {
         startedAt         = startedAt,
         completedAt       = completedAt,
         starsEarned       = starsEarned,
-        updatedAt         = updatedAt
+        updatedAt      = updatedAt,
+        playTimeMillis = playTimeMillis,
+        bestStars      = bestStars
     )
 
     private fun ColoringProgress.toEntity(): ColoringDrawingEntity = ColoringDrawingEntity(
@@ -125,7 +138,9 @@ class ColoringRepository(private val dao: ColoringDrawingDao) {
         startedAt           = startedAt,
         completedAt         = completedAt,
         starsEarned         = starsEarned,
-        updatedAt           = updatedAt
+        updatedAt      = updatedAt,
+        playTimeMillis = playTimeMillis,
+        bestStars      = bestStars
     )
 
     private fun encodeRegionIds(ids: Set<Int>): String =
