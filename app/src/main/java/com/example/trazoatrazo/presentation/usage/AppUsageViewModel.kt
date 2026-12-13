@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.trazoatrazo.domain.data.CollectiblesEconomyPreferences
 
 /**
  * Expone la actividad del usuario en el tiempo (racha de días abiertos e
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 class AppUsageViewModel(application: Application) : AndroidViewModel(application) {
 
     private val usagePrefs = AppUsagePreferences(application)
+    private val economyPrefs = CollectiblesEconomyPreferences(application)
 
     /**
      * Cantidad de días *distintos* en que el usuario abrió la app.
@@ -58,8 +60,15 @@ class AppUsageViewModel(application: Application) : AndroidViewModel(application
      */
     fun registerAppOpenToday() {
         viewModelScope.launch {
-            usagePrefs.registerAppOpenToday()
+            // Día nuevo en la racha → recompensa de monedas
+            if (usagePrefs.registerAppOpenToday()) {
+                economyPrefs.addCoins(STREAK_DAY_COINS)
+            }
         }
+    }
+
+    private companion object {
+        const val STREAK_DAY_COINS = 10
     }
 
     /**

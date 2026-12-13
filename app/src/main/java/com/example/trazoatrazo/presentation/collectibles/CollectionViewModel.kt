@@ -1,6 +1,5 @@
 package com.example.trazoatrazo.presentation.collectibles
 import android.app.Application
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.local.db.PixelArtDatabase
@@ -16,6 +15,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.example.trazoatrazo.data.AppUsagePreferences
+import com.example.trazoatrazo.domain.data.figuresCatalogByDrawingId
+import com.example.trazoatrazo.domain.model.colection.FigureDefinition
+
+/** Aviso de figura recién otorgada por completar un dibujo. */
+data class FigureGrantedEvent(
+    val figure: FigureDefinition,
+    val wasNew: Boolean,
+    val starLevel: Int
+)
 
 
 class CollectionViewModel(application: Application) : AndroidViewModel(application) {
@@ -23,6 +32,12 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
     private val repository = CollectionRepository(
         PixelArtDatabase.getInstance(application).figureInventoryDao()
     )
+    private val usagePrefs = AppUsagePreferences(application)
+
+    private val _figureGranted = MutableStateFlow<FigureGrantedEvent?>(null)
+
+    /** Figura recién otorgada pendiente de mostrar al usuario; null si no hay ninguna. */
+    val figureGranted: StateFlow<FigureGrantedEvent?> = _figureGranted
 
     // ── Estantería (todas las colecciones) ─────────────────────────────────
 
@@ -49,7 +64,28 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
         return CollectionListUiState(collections = collections, isLoading = false)
     }
 
+    fun clearFigureGranted() { _figureGranted.value = null }
+
     // ── Ficha de figura (diálogo) ───────────────────────────────────────────
+    /**
+     * Otorga la figura ligada a [drawingId] la PRIMERA vez que el usuario
+     * termina ese dibujo. Si el dibujo no tiene figura, o ya se otorgó, no hace nada.
+     * Reutiliza `notifiedIds` con prefijo "figure_" para no duplicar el mecanismo.
+     */
+    fun grantFigureForDrawing(drawingId: String) {
+        val figure = figuresCatalogByDrawingId[drawingId] ?: return
+        viewModelScope.launch {
+            val key = "figure_$drawingId"
+            if (usagePrefs.isAlreadyNotified(key)) return@launch
+            val result = repository.registerFigureObtained(figure.id)
+            usagePrefs.markAsNotified(key)
+            _figureGranted.value = FigureGrantedEvent(
+                figure    = figure,
+                wasNew    = result.wasNewFigure,
+                starLevel = result.progress.starLevel
+            )
+        }
+    }
 
     private val _selectedFigureKey = MutableStateFlow<String?>(null)
 

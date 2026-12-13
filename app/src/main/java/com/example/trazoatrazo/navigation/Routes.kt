@@ -20,6 +20,8 @@ object Routes {
 
     const val BOXES = "boxes"
 
+    const val SHOP = "shop"
+
     const val PIXEL_EDITOR_NEW  = "pixel_editor_new"
 
     const val PIXEL_EDITOR_EDIT = "pixel_editor_edit/{artworkId}"

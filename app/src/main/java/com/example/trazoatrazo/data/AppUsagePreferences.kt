@@ -73,40 +73,35 @@ class AppUsagePreferences(private val context: Context) {
      * Debe llamarse una sola vez por sesión (típicamente desde
      * `MainActivity` o `AppNavigation` al arrancar).
      */
-    suspend fun registerAppOpenToday() {
+    suspend fun registerAppOpenToday(): Boolean {
         val currentTime = System.currentTimeMillis()
         val twentyFourHours = 24 * 60 * 60 * 1000L
+        var newDayRegistered = false
 
         context.usageDataStore.edit { prefs ->
             val lastTime = prefs[UsageKeys.LAST_OPEN_TIMESTAMP] ?: 0L
 
-            // Anti-bloqueo: si el reloj del sistema retrocedió manualmente,
-            // reseteamos el timestamp al actual para permitir que la racha
-            // siga avanzando normalmente a partir de ahora.
             if (currentTime < lastTime) {
                 prefs[UsageKeys.LAST_OPEN_TIMESTAMP] = currentTime
                 return@edit
             }
 
-            // Solo registramos si pasaron 24h o es la primera vez (lastTime == 0)
             if (currentTime - lastTime >= twentyFourHours || lastTime == 0L) {
                 val todayStr = DateProvider.todayAsString()
                 val currentDates = prefs[UsageKeys.OPENED_DATES] ?: emptySet()
 
-                // Si por alguna razón la fecha ya está (ej: se borró el timestamp
-                // pero no las fechas), igual actualizamos el timestamp para
-                // mantener la ventana de 24h.
                 if (todayStr !in currentDates) {
                     prefs[UsageKeys.OPENED_DATES] = currentDates + todayStr
+                    newDayRegistered = true  // solo un día realmente nuevo da monedas
                 }
                 prefs[UsageKeys.LAST_OPEN_TIMESTAMP] = currentTime
             }
 
-            // Registrar timestamp de la primera apertura absoluta
             if (prefs[UsageKeys.FIRST_OPEN_TIMESTAMP] == null) {
                 prefs[UsageKeys.FIRST_OPEN_TIMESTAMP] = currentTime
             }
         }
+        return newDayRegistered
     }
 
     /** Timestamp (epoch millis) de la primera vez que se abrió la app. Null si nunca se registró. */

@@ -145,6 +145,13 @@ val figuresCatalogById: Map<String, FigureDefinition> by lazy {
     figuresCatalog.associateBy { it.id }
 }
 
+/** Índice dibujo → figura. Solo incluye figuras con [FigureDefinition.linkedDrawingId]. */
+val figuresCatalogByDrawingId: Map<String, FigureDefinition> by lazy {
+    figuresCatalog
+        .filter { it.linkedDrawingId != null }
+        .associateBy { it.linkedDrawingId!! }
+}
+
 /** Figuras agrupadas por colección — evita filtrar `figuresCatalog` completo por cada colección en la UI. */
 val figuresByCollectionId: Map<String, List<FigureDefinition>> by lazy {
     figuresCatalog.groupBy { it.collectionId }

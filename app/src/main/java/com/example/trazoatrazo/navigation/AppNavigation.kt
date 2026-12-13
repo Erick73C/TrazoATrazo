@@ -1,5 +1,6 @@
 package com.example.trazoatrazo.navigation
 
+import androidx.activity.compose.BackHandler
 import com.example.trazoatrazo.drawings.flowers.RosaScreen
 import com.example.trazoatrazo.drawings.flowers.TulipanScreen
 import com.example.trazoatrazo.drawings.animals.PerritoScreen
@@ -15,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -74,7 +76,9 @@ import com.example.trazoatrazo.presentation.collectibles.CollectionViewModel
 import com.example.trazoatrazo.presentation.collectibles.BoxesInventoryScreen
 import com.example.trazoatrazo.presentation.collectibles.BoxOpeningScreen
 import com.example.trazoatrazo.presentation.collectibles.BoxViewModel
+import com.example.trazoatrazo.presentation.collectibles.ShopScreen
 import com.example.trazoatrazo.presentation.notes.UpdateNotesHistoryScreen
+import com.example.trazoatrazo.ui.components.FigureGrantedDialog
 
 @Composable
 fun AppNavigation(
@@ -90,6 +94,10 @@ fun AppNavigation(
     val appUsageViewModel: AppUsageViewModel = viewModel()
     val coloringViewModel: ColoringViewModel = viewModel()
     val collectionViewModel: CollectionViewModel = viewModel()
+    val figureGranted by collectionViewModel.figureGranted.collectAsState()
+    figureGranted?.let { event ->
+        FigureGrantedDialog(event, onDismiss = collectionViewModel::clearFigureGranted)
+    }
     val boxViewModel: BoxViewModel = viewModel()
 
     // Evita que themeReady (que suele llegar rápido) corte la animación
@@ -164,9 +172,15 @@ fun AppNavigation(
                         BoxesInventoryScreen(
                             viewModel = boxViewModel,
                             onBack = { navController.popBackStack() },
-                            onOpenBox = { boxId ->
-                                navController.navigate(Routes.boxOpening(boxId))
-                            }
+                            onOpenBox = { boxId -> navController.navigate(Routes.boxOpening(boxId)) },
+                            onShopClick = { navController.navigate(Routes.SHOP) }
+                        )
+                    }
+
+                    composable(Routes.SHOP) {
+                        ShopScreen(
+                            viewModel = boxViewModel,
+                            onBack = { navController.popBackStack() }
                         )
                     }
 
@@ -213,9 +227,18 @@ fun AppNavigation(
                             return@composable
                         }
 
+                        val onDrawingBack: () -> Unit = {
+                            // Solo se otorga si el dibujo no está bloqueado
+                            if (lockedCapsule == null && !isRaceLocked) {
+                                collectionViewModel.grantFigureForDrawing(drawingId)
+                            }
+                            navController.popBackStack()
+                        }
+                        BackHandler(onBack = onDrawingBack)
+
                         when (categoryId) {
                             Routes.Category.FLOWERS -> when (drawingId) {
-                                Routes.Drawings.GIRASOL -> GirasolScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.GIRASOL -> GirasolScreen(onBack = onDrawingBack)
                                 Routes.Drawings.FLORES -> FlowerScreen(onBack = { navController.popBackStack() })
                                 Routes.Drawings.ROSA -> RosaScreen(onBack = { navController.popBackStack() })
                                 Routes.Drawings.TULIPAN -> TulipanScreen(onBack = { navController.popBackStack() })
@@ -224,17 +247,19 @@ fun AppNavigation(
 
                             Routes.Category.CARTOONS -> when (drawingId) {
                                 Routes.Drawings.HEART -> HeartScreen(onBack = { navController.popBackStack() })
-                                Routes.Drawings.BATMAN -> BatmanScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.BATMAN -> BatmanScreen(onBack = onDrawingBack)
                                 Routes.Drawings.TROFEO -> TrofeoScreen(onBack = { navController.popBackStack() })
-                                Routes.Drawings.HARLEY -> HarleyScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.HARLEY -> HarleyScreen(onBack = onDrawingBack)
                             }
 
                             Routes.Category.ANIMALS -> when (drawingId) {
-                                Routes.Drawings.TURTLE -> TurtleScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.TURTLE -> TurtleScreen(onBack = onDrawingBack)
                                 Routes.Drawings.PERRITO -> PerritoScreen(onBack = { navController.popBackStack() })
                                 Routes.Drawings.CAMALEON -> CamaleonScreen(onBack = { navController.popBackStack() })
                                 Routes.Drawings.AXOLOTE -> AxoloteScreen(onBack = { navController.popBackStack() })
-                                Routes.Drawings.CAT_BLACK -> CatBlackScreen(onBack = { navController.popBackStack() })
+                                Routes.Drawings.CAT_BLACK -> CatBlackScreen(onBack = onDrawingBack)
+                                Routes.Drawings.BUTTERFLY -> ButterflyScreen(onBack = onDrawingBack)
+                                Routes.Drawings.SNOWMAN -> SnowmanScreen(onBack = onDrawingBack)
                             }
 
                             Routes.Category.SPECIAL -> when (drawingId) {

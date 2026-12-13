@@ -112,7 +112,7 @@ abstract class PixelArtDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_3_4 = object : Migration(2, 3) {
+        private val MIGRATION_3_4 = object : Migration(3, 4)  {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `coloring_progress` ADD COLUMN `playTimeMillis` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE `coloring_progress` ADD COLUMN `bestStars` INTEGER NOT NULL DEFAULT 0")
@@ -128,7 +128,7 @@ abstract class PixelArtDatabase : RoomDatabase() {
                     PixelArtDatabase::class.java,
                     "pixel_art.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     // Red de seguridad SOLO para casos no cubiertos por
                     // una migración explícita (ej. saltar de v1 a v3 sin
                     // pasar por v2). Con MIGRATION_1_2 declarada arriba,

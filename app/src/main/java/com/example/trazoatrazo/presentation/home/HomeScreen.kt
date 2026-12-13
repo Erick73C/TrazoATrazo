@@ -215,6 +215,8 @@ fun HomeScreen(
                         onMyCreationsClick = onMyCreationsClick,
                         onDrawingsClick = { showCategories = true },
                         onColoringClick = onColoringClick,
+                        onCollectiblesClick = onCollectiblesClick,
+                        onBoxesClick = onBoxesClick,
                         transparency = transparency
                     )
                 } else {
@@ -454,6 +456,8 @@ private fun HomeMenu(
     onMyCreationsClick: () -> Unit,
     onDrawingsClick: () -> Unit,
     onColoringClick: () -> Unit,
+    onCollectiblesClick: () -> Unit,
+    onBoxesClick: () -> Unit,
     transparency: Float = 0f
 ) {
     val appColors = LocalAppColors.current
@@ -597,7 +601,7 @@ private fun HomeMenu(
                 )
             }
 
-            // Fila 2: Secciones en desarrollo ("Cajas" y "Colección")
+            // Fila 2: Cajas y Colección
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -606,22 +610,22 @@ private fun HomeMenu(
                     modifier = Modifier.weight(1f),
                     imageRes = R.drawable.ic_launcher_foreground,
                     title = "Cajas",
-                    subtitle = "Nuevas figuras",
+                    subtitle = "Consigue nuevas figuras",
                     accentColor = Color(0xFFA855F7), // Violeta
-                    badgeText = "PRÓXIMAMENTE",
-                    enabled = false,
-                    onClick = {},
+                    badgeText = "NUEVO",
+                    enabled = true,
+                    onClick = onBoxesClick,
                     transparency = transparency
                 )
                 MenuSmallButton(
                     modifier = Modifier.weight(1f),
                     imageRes = R.drawable.icono_coleccion_home,
                     title = "Colección",
-                    subtitle = "Descubre figuritas",
+                    subtitle = "Descubre tus figuritas",
                     accentColor = Color(0xFF38BDF8), // Celeste
-                    badgeText = "PRÓXIMAMENTE",
-                    enabled = false,
-                    onClick = {},
+                    badgeText = "NUEVO",
+                    enabled = true,
+                    onClick = onCollectiblesClick,
                     transparency = transparency
                 )
             }

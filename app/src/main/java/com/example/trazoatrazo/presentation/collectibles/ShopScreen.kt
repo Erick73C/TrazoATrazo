@@ -1,0 +1,143 @@
+package com.example.trazoatrazo.presentation.collectibles
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.trazoatrazo.domain.data.boxesCatalog
+import com.example.trazoatrazo.domain.model.colection.BoxDefinition
+import com.example.trazoatrazo.ui.theme.AppColors
+
+/** Tienda: compra de cajas con monedas. Reutiliza [BoxViewModel], sin lógica propia. */
+@Composable
+fun ShopScreen(
+    viewModel: BoxViewModel,
+    onBack:    () -> Unit
+) {
+    val coinBalance  by viewModel.coinBalance.collectAsStateWithLifecycle()
+    val boxInventory by viewModel.boxInventory.collectAsStateWithLifecycle()
+
+    // Solo las cajas que se pueden comprar con monedas
+    val shopBoxes = remember { boxesCatalog.filter { it.coinCost != null } }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    Box(modifier = Modifier.fillMaxSize().background(AppColors.Vacio)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+
+            // ── Header ───────────────────────────────────────────────────────
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 52.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AppColors.Sombra)
+                        .clickable { onBack() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text("← Atrás", fontSize = 13.sp, color = AppColors.ReversaSuave)
+                }
+                Text(
+                    text = "Tienda",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = AppColors.Reversa,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AppColors.Dominio)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text("🪙 $coinBalance", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
+                }
+            }
+
+            // ── Mensaje de resultado de la última compra ────────────────────
+            message?.let {
+                Text(
+                    text = it,
+                    fontSize = 12.sp,
+                    color = AppColors.Tecnica,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            // ── Artículos ────────────────────────────────────────────────────
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(shopBoxes, key = { it.id }) { box ->
+                    ShopItemRow(
+                        box         = box,
+                        owned       = boxInventory[box.id] ?: 0,
+                        coinBalance = coinBalance,
+                        onBuy       = {
+                            viewModel.purchaseBox(box.id) { ok ->
+                                message = if (ok) "✅ Compraste ${box.name}. ¡Ya está en tus cajas!"
+                                else "No tienes monedas suficientes."
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShopItemRow(
+    box:         BoxDefinition,
+    owned:       Int,
+    coinBalance: Int,
+    onBuy:       () -> Unit
+) {
+    val cost      = box.coinCost ?: return
+    val canAfford = coinBalance >= cost
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(AppColors.Sombra)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(box.emoji, fontSize = 32.sp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(box.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Reversa)
+            Text(box.description, fontSize = 11.sp, color = AppColors.Eco)
+            Text("Tienes: $owned", fontSize = 11.sp, color = AppColors.ReversaSuave)
+        }
+        Box(
+            modifier = Modifier
+                .alpha(if (canAfford) 1f else 0.4f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(AppColors.Maldicion)
+                .then(if (canAfford) Modifier.clickable(onClick = onBuy) else Modifier)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            Text("🪙 $cost", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}

@@ -24,7 +24,8 @@ import com.example.trazoatrazo.ui.theme.AppColors
 fun BoxesInventoryScreen(
     viewModel:    BoxViewModel,
     onBack:       () -> Unit,
-    onOpenBox:    (boxId: String) -> Unit
+    onOpenBox:    (boxId: String) -> Unit,
+    onShopClick:  () -> Unit
 ) {
     val coinBalance by viewModel.coinBalance.collectAsStateWithLifecycle()
     val boxInventory by viewModel.boxInventory.collectAsStateWithLifecycle()
@@ -60,6 +61,17 @@ fun BoxesInventoryScreen(
                     color      = AppColors.Reversa,
                     modifier   = Modifier.weight(1f).padding(start = 12.dp)
                 )
+
+                Box(
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AppColors.Maldicion)
+                        .clickable { onShopClick() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text("🛒 Tienda", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+                }
 
                 Box(
                     modifier = Modifier
