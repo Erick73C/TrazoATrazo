@@ -168,8 +168,8 @@ fun SnowflakeScreen(onBack: () -> Unit) {
                 .fillMaxWidth()
         ) {
             val context = LocalContext.current
-            val message = "❄️ ¡Nevada en cascada! ❄️"
-            val subMessage = "Cada copo es único"
+            val message = "❄️ ¡Copos de nieve! ❄️"
+            val subMessage = "Sabias que lo usó como fondo de pantalla?, JAJAJA"
             val accentColor = IceDeep
 
             DrawingButtons(

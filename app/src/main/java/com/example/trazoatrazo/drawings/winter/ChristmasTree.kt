@@ -170,8 +170,8 @@ fun ChristmasTreeScreen(onBack: () -> Unit) {
                 .fillMaxWidth()
         ) {
             val context = LocalContext.current
-            val message = "🎄 ¡El Gran Árbol de Navidad! 🎄"
-            val subMessage = "Regalos y magia bajo las estrellas"
+            val message = "🎄 ¡Un Gran Árbol de Navidad! 🎄"
+            val subMessage = "Feliz navidad sandra, que te la pases muy bien :)"
 
             DrawingButtons(
                 visible = etapa >= 6,

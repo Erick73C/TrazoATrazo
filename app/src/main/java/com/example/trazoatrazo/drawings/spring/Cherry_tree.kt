@@ -141,8 +141,8 @@ fun CherryTreeScreen(onBack: () -> Unit) {
 
         Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             val context = LocalContext.current
-            val message = "🌸 ¡Hermoso Cerezo en Flor! 🌸"
-            val subMessage = "La primavera siempre vuelve con belleza"
+            val message = "🌸 ¡Hermoso Cerezo con flores🌸"
+            val subMessage = ""
             val bgColor = BgSky
 
             DrawingButtons(

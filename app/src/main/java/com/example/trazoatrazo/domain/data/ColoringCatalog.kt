@@ -2253,10 +2253,11 @@ private val batman2 = ColoringDrawing(
     gridWidth    = 26,
     gridHeight   = 39
 )
-
+//26
 
 // ── Catálogo completo ───────────────────────────────────────────────────────
 val coloringCatalog: List<ColoringDrawing> = listOf(
+
     florSimple,
     ramenBowl,
     princesaysapo,

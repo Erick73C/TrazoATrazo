@@ -161,25 +161,7 @@ private fun BoxRow(
                 }
             }
 
-            // Botón comprar con monedas
-            if (box.coinCost != null) {
-                val canAfford = coinBalance >= box.coinCost
-                Box(
-                    modifier = Modifier
-                        .alpha(if (canAfford && !isPurchasing) 1f else 0.4f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AppColors.Maldicion)
-                        .then(
-                            if (canAfford && !isPurchasing) Modifier.clickable {
-                                isPurchasing = true
-                                viewModel.purchaseBox(box.id) { isPurchasing = false }
-                            } else Modifier
-                        )
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Text("🪙 ${box.coinCost}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
-                }
-            }
+
 
             Spacer(Modifier.weight(1f))
 

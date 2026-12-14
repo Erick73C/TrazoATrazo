@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.AppUsagePreferences
+import com.example.trazoatrazo.domain.data.CoinRewardNotifier
 
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,6 +64,7 @@ class AppUsageViewModel(application: Application) : AndroidViewModel(application
             // Día nuevo en la racha → recompensa de monedas
             if (usagePrefs.registerAppOpenToday()) {
                 economyPrefs.addCoins(STREAK_DAY_COINS)
+                CoinRewardNotifier.notify(STREAK_DAY_COINS, "racha diaria")
             }
         }
     }

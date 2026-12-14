@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.local.db.PixelArtDatabase
 import com.example.trazoatrazo.data.local.repository.PixelArtRepository
+import com.example.trazoatrazo.domain.data.CoinRewardNotifier
+import com.example.trazoatrazo.domain.data.CollectiblesEconomyPreferences
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -69,6 +71,10 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
 
     private val _editorState = MutableStateFlow(PixelEditorUiState())
     val editorState: StateFlow<PixelEditorUiState> = _editorState.asStateFlow()
+
+    //  Economia
+
+    private val economyPrefs = CollectiblesEconomyPreferences(application)
 
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -211,6 +217,13 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
             )
             val savedId = repository.saveDrawing(artwork)
 
+            // Solo el PRIMER guardado de un dibujo con trabajo real da monedas
+            // (state.drawingId == null → era nuevo; evita farmear re-guardando).
+            if (state.drawingId == null && pixelsSnapshot.count { it != null } >= MIN_PIXELS_FOR_REWARD) {
+                economyPrefs.addCoins(SAVE_DRAWING_COINS)
+                CoinRewardNotifier.notify(SAVE_DRAWING_COINS, "dibujo guardado")
+            }
+
             // Persistir el ID generado por Room para guardados futuros
             _editorState.update {
                 it.copy(
@@ -256,5 +269,10 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.deleteDrawing(drawingId)
         }
+    }
+
+    private companion object {
+        const val SAVE_DRAWING_COINS = 10
+        const val MIN_PIXELS_FOR_REWARD = 32
     }
 }

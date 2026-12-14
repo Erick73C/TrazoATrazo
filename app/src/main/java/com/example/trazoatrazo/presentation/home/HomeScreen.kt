@@ -95,7 +95,8 @@ fun HomeScreen(
     onMyCreationsClick: () -> Unit,
     onColoringClick: () -> Unit,
     onCollectiblesClick: () -> Unit = {},
-    onBoxesClick: () -> Unit = {}
+    onBoxesClick: () -> Unit = {},
+    onAchievementsClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val transparency = LocalUiTransparency.current
@@ -171,6 +172,7 @@ fun HomeScreen(
                 animValueProvider = { headerAnim.value },
                 activeEvent       = uiState.activeEvent,
                 streakCount       = daysOpenedCount,
+                collectorLevel    = "Nivel 1",
                 onSettingsClick   = onSettingsClick,
                 onUpdateNotesClick = onUpdateNotesClick,
                 onEventClick       = { viewModel.toggleEventInfo(true) },
@@ -217,6 +219,7 @@ fun HomeScreen(
                         onColoringClick = onColoringClick,
                         onCollectiblesClick = onCollectiblesClick,
                         onBoxesClick = onBoxesClick,
+                        onAchievementsClick = onAchievementsClick,
                         transparency = transparency
                     )
                 } else {
@@ -289,11 +292,13 @@ fun HomeScreen(
 
 // ── COMPONENTES PRIVADOS ──────────────────────────────────────────────────────
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeHeader(
     animValueProvider: () -> Float,
     activeEvent:       SpecialEvent?,
     streakCount:       Int,
+    collectorLevel:    String = "Nivel 1",
     onSettingsClick:   () -> Unit,
     onUpdateNotesClick: () -> Unit,
     onEventClick:      () -> Unit,
@@ -309,114 +314,160 @@ private fun HomeHeader(
                 scaleX = scale
                 scaleY = scale
             }
-            .padding(top = 52.dp, bottom = 12.dp, start = 20.dp, end = 20.dp)
+            .padding(top = 48.dp, bottom = 10.dp, start = 16.dp, end = 16.dp)
     ) {
-        Row(
-            verticalAlignment     = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier              = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Logo box reactivo
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(appColors.maldicion, appColors.dominio)
-                        )
-                    )
-                    .drawWithContent {
-                        drawContent()
-                        drawRoundRect(
-                            color = appColors.maldicion.copy(alpha = 0.5f),
-                            cornerRadius = CornerRadius(16.dp.toPx()),
-                            style = Stroke(2.dp.toPx())
-                        )
-                    },
-                contentAlignment = Alignment.Center
+            // Fila Principal: Logo + Título + Botones de Acción
+            Row(
+                verticalAlignment     = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier              = Modifier.fillMaxWidth()
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_recuerdos_logo_foreground),
-                    contentDescription = null,
-                    modifier = Modifier.size(55.dp)
-                )
-            }
+                // Logo Box reactivo
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(appColors.maldicion, appColors.dominio)
+                            )
+                        )
+                        .drawWithContent {
+                            drawContent()
+                            drawRoundRect(
+                                color = appColors.maldicion.copy(alpha = 0.5f),
+                                cornerRadius = CornerRadius(14.dp.toPx()),
+                                style = Stroke(2.dp.toPx())
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_recuerdos_logo_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.size(50.dp)
+                    )
+                }
 
-            // Título y Racha reactivos
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text       = "Trazo a Trazo",
-                    fontSize   = 24.sp,
-                    fontWeight = FontWeight.Black,
-                    color      = appColors.reversa,
-                    letterSpacing = (-0.5).sp
-                )
-                
+                // Título principal adaptable
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text          = "Trazo a Trazo",
+                        fontSize      = 22.sp,
+                        fontWeight    = FontWeight.Black,
+                        color         = appColors.reversa,
+                        letterSpacing = (-0.5).sp,
+                        maxLines      = 1,
+                        overflow      = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text       = "Mi Rincón Creativo ✨",
+                        fontSize   = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color      = appColors.reversaSuave.copy(alpha = 0.7f),
+                        maxLines   = 1,
+                        overflow   = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Botones de acción principales
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(appColors.sombra.copy(alpha = 0.5f))
-                            .drawWithContent {
-                                drawContent()
-                                drawRoundRect(
-                                    color = appColors.kiEspiritual.copy(alpha = 0.4f),
-                                    cornerRadius = CornerRadius(20.dp.toPx()),
-                                    style = Stroke(1.dp.toPx())
-                                )
-                            }
-                            .padding(horizontal = 10.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "🔥 Racha: $streakCount días",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = appColors.kiEspiritual
+                    activeEvent?.let { event ->
+                        HeaderActionButton(
+                            content = { Text(event.bannerEmoji, fontSize = 16.sp) },
+                            onClick = onEventClick,
+                            transparency = transparency
                         )
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(appColors.sombra.copy(alpha = 0.5f))
-                            .clickWithSound(onClick = onUpdateNotesClick)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text     = "📜 V 5.4",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color    = appColors.tecnica
-                        )
-                    }
-                }
-            }
-
-            // Botones de acción
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                activeEvent?.let { event ->
+                    
                     HeaderActionButton(
-                        content = { Text(event.bannerEmoji, fontSize = 18.sp) },
-                        onClick = onEventClick,
+                        content = { Text("📜", fontSize = 16.sp) },
+                        onClick = onUpdateNotesClick,
+                        transparency = transparency
+                    )
+
+                    HeaderActionButton(
+                        content = { Text("⚙️", fontSize = 16.sp) },
+                        onClick = onSettingsClick,
                         transparency = transparency
                     )
                 }
-                
-                HeaderActionButton(
-                    content = { Text("📜", fontSize = 18.sp) },
-                    onClick = onUpdateNotesClick,
-                    transparency = transparency
-                )
+            }
 
-                HeaderActionButton(
-                    content = { Text("⚙️", fontSize = 18.sp) },
-                    onClick = onSettingsClick,
-                    transparency = transparency
-                )
+            // Fila de Badges Informativos (Racha, Nivel Coleccionista, Versión) adaptables con FlowRow
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                // Badge 1: Racha
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(appColors.sombra.copy(alpha = 0.5f))
+                        .drawWithContent {
+                            drawContent()
+                            drawRoundRect(
+                                color = appColors.kiEspiritual.copy(alpha = 0.4f),
+                                cornerRadius = CornerRadius(20.dp.toPx()),
+                                style = Stroke(1.dp.toPx())
+                            )
+                        }
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "🔥 Racha: $streakCount días",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = appColors.kiEspiritual
+                    )
+                }
+
+                // Badge 2: Nivel Coleccionista
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(appColors.sombra.copy(alpha = 0.5f))
+                        .drawWithContent {
+                            drawContent()
+                            drawRoundRect(
+                                color = Color(0xFFFFD700).copy(alpha = 0.5f),
+                                cornerRadius = CornerRadius(20.dp.toPx()),
+                                style = Stroke(1.dp.toPx())
+                            )
+                        }
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "👑 $collectorLevel",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFD700)
+                    )
+                }
+
+                // Badge 3: Versión de la app
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(appColors.sombra.copy(alpha = 0.5f))
+                        .clickWithSound(onClick = onUpdateNotesClick)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text     = "📜 V 5.4",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color    = appColors.tecnica
+                    )
+                }
             }
         }
     }
@@ -458,9 +509,11 @@ private fun HomeMenu(
     onColoringClick: () -> Unit,
     onCollectiblesClick: () -> Unit,
     onBoxesClick: () -> Unit,
+    onAchievementsClick: () -> Unit = {},
     transparency: Float = 0f
 ) {
     val appColors = LocalAppColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     
     Box(
         modifier = Modifier
@@ -629,6 +682,86 @@ private fun HomeMenu(
                     transparency = transparency
                 )
             }
+
+            // Botón Dorado: Logros (Debajo de los 4 botones)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(100.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFF59E0B).copy(alpha = (0.95f * (1f - transparency)).coerceIn(0.4f, 1f)),
+                                Color(0xFFD97706).copy(alpha = (0.95f * (1f - transparency)).coerceIn(0.4f, 1f)),
+                                Color(0xFFB8860B).copy(alpha = (0.95f * (1f - transparency)).coerceIn(0.4f, 1f))
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(1000f, 1000f)
+                        )
+                    )
+                    .drawWithContent {
+                        drawContent()
+                        drawRoundRect(
+                            color = Color(0xFFFFD700).copy(alpha = 0.8f),
+                            cornerRadius = CornerRadius(22.dp.toPx()),
+                            style = Stroke(2.2f.dp.toPx())
+                        )
+                    }
+                    .clickable {
+                        onAchievementsClick()
+                        android.widget.Toast.makeText(context, "🏆 Sección de Logros próximamente", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+            ) {
+                // Decoración de fondo: Ícono trofeo semi-transparente
+                Text(
+                    text = "🏆",
+                    fontSize = 70.sp,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 10.dp, y = 15.dp)
+                        .alpha(0.18f)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF78350F).copy(alpha = 0.3f))
+                            .padding(2.dp)
+                            .background(Color(0xFFFEF3C7).copy(alpha = 0.2f), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("🏆", fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text(
+                            text = "Logros",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFFFFFBEB),
+                            letterSpacing = (-0.5).sp
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(Color(0xFFFEF3C7).copy(alpha = 0.8f)))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Desbloquea insignias, trofeos y medallas",
+                                fontSize = 12.sp,
+                                color = Color(0xFFFEF3C7),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(12.dp))
         }
     }

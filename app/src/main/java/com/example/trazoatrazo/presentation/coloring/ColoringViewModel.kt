@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.local.db.PixelArtDatabase
 import com.example.trazoatrazo.data.local.repository.ColoringRepository
+import com.example.trazoatrazo.domain.data.CoinRewardNotifier
+import com.example.trazoatrazo.domain.data.CollectiblesEconomyPreferences
 import com.example.trazoatrazo.domain.data.coloringCatalog
 import com.example.trazoatrazo.domain.data.coloringCatalogById
 import com.example.trazoatrazo.domain.model.ColoringDrawing
@@ -93,6 +95,8 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
         PixelArtDatabase.getInstance(application).coloringDrawingDao()
     )
 
+    private val economyPrefs = CollectiblesEconomyPreferences(application)
+
     private val _editorState = MutableStateFlow(ColoringEditorUiState())
     val editorState: StateFlow<ColoringEditorUiState> = _editorState.asStateFlow()
 
@@ -108,7 +112,9 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun onScreenResumed() { resumedAt = System.currentTimeMillis() }
+    fun onScreenResumed() {
+        resumedAt = System.currentTimeMillis()
+    }
 
     fun onScreenPaused() {
         val start = resumedAt ?: return
@@ -118,7 +124,7 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
         val now = System.currentTimeMillis()
         val updated = s.progress.copy(
             playTimeMillis = s.progress.playTimeMillis + (now - start).coerceAtLeast(0L),
-            updatedAt      = now
+            updatedAt = now
         )
         _editorState.update { it.copy(progress = updated) }
         persistProgress(updated, immediate = true)
@@ -233,7 +239,8 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
                 if (row < 0 || col !in 0 until gridWidth) continue
                 val n = regionByCell[row * gridWidth + col] ?: continue
                 if (n.correctColorNumber == start.correctColorNumber &&
-                    n.id !in colored && result.add(n.id)) queue.add(n)
+                    n.id !in colored && result.add(n.id)
+                ) queue.add(n)
             }
         }
         return result
@@ -250,7 +257,7 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
      *   y delega en el [ColoringRepository] correspondiente.
      */
     fun onRegionTapped(regionId: Int, isDrag: Boolean = false) {
-        val state   = _editorState.value
+        val state = _editorState.value
         val drawing = state.drawing ?: return
         val current = state.progress
 
@@ -271,21 +278,23 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
                 zoneOf(region, drawing.gridWidth, current.coloredRegionIds) else setOf(regionId)
             val colored = current.coloredRegionIds + newIds
             val correct = current.correctAttempts + 1
-            val done    = colored.size >= drawing.totalRegions
-            val stars   = if (done) starsFor(correct.toFloat() / (correct + current.incorrectAttempts))
-            else current.starsEarned
+            val done = colored.size >= drawing.totalRegions
+            val stars =
+                if (done) starsFor(correct.toFloat() / (correct + current.incorrectAttempts))
+                else current.starsEarned
             val updated = current.copy(
                 coloredRegionIds = colored,
-                correctAttempts  = correct,
-                completedAt      = if (done) now else current.completedAt,
-                starsEarned      = stars,
-                bestStars        = if (done) maxOf(current.bestStars, stars) else current.bestStars,
-                playTimeMillis   = if (done) playTimeNow(current, now) else current.playTimeMillis,
-                updatedAt        = now
+                correctAttempts = correct,
+                completedAt = if (done) now else current.completedAt,
+                starsEarned = stars,
+                bestStars = if (done) maxOf(current.bestStars, stars) else current.bestStars,
+                playTimeMillis = if (done) playTimeNow(current, now) else current.playTimeMillis,
+                updatedAt = now
             )
 
             // Si ese color ya se terminó, pasar al siguiente que tenga celdas pendientes
-            val exhausted = drawing.regions.none { it.correctColorNumber == selected && it.id !in colored }
+            val exhausted =
+                drawing.regions.none { it.correctColorNumber == selected && it.id !in colored }
             val nextColor = if (exhausted)
                 drawing.palette.colors.firstOrNull { c ->
                     drawing.regions.any { it.correctColorNumber == c.number && it.id !in colored }
@@ -294,19 +303,33 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
 
             _editorState.update {
                 it.copy(
-                    progress            = updated,
+                    progress = updated,
                     selectedColorNumber = nextColor,
-                    lastTapFeedback     = ColoringTapFeedback.Correct(regionId),
+                    lastTapFeedback = ColoringTapFeedback.Correct(regionId),
                     justCompleted = !current.isCompleted && updated.isCompleted,
-                    isNewBest     = done && current.bestStars in 1 until stars
+                    isNewBest = done && current.bestStars in 1 until stars
                 )
             }
             persistProgress(updated, immediate = done)
+
+            // Recompensa solo la PRIMERA vez que se completa el dibujo (bestStars == 0
+            // antes de este toque), para que reiniciar y repetir no sirva para farmear.
+            if (!current.isCompleted && updated.isCompleted && current.bestStars == 0) {
+                val reward = COLORING_BASE_COINS + COLORING_COINS_PER_STAR * stars
+                viewModelScope.launch {
+                    economyPrefs.addCoins(reward)
+                    CoinRewardNotifier.notify(reward, "dibujo completado")
+                }
+            }
         } else {
             if (isDrag) return
-            val updated = current.copy(incorrectAttempts = current.incorrectAttempts + 1, updatedAt = now)
+            val updated =
+                current.copy(incorrectAttempts = current.incorrectAttempts + 1, updatedAt = now)
             _editorState.update {
-                it.copy(progress = updated, lastTapFeedback = ColoringTapFeedback.Incorrect(regionId))
+                it.copy(
+                    progress = updated,
+                    lastTapFeedback = ColoringTapFeedback.Incorrect(regionId)
+                )
             }
             persistProgress(updated)
         }
@@ -321,5 +344,10 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
             repository.resetProgress(drawingId)
             loadDrawing(drawingId)
         }
+    }
+
+    private companion object {
+        const val COLORING_BASE_COINS = 25
+        const val COLORING_COINS_PER_STAR = 5   // 1–3 ⭐ → 25–40 monedas
     }
 }

@@ -106,11 +106,4 @@ class BoxViewModel(application: Application) : AndroidViewModel(application) {
     fun consumeOpeningResult() {
         _openingState.value = BoxOpeningState.Idle
     }
-
-    // ── Debug (TEMPORAL — quitar en v5.4 al conectar ingresos reales) ────────
-
-    /** Solo para probar la UI mientras no hay fuente real de monedas. */
-    fun addDebugCoins(amount: Int) {
-        viewModelScope.launch { economyPrefs.addCoins(amount) }
-    }
 }

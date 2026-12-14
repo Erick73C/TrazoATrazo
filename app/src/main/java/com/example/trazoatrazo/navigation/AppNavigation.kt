@@ -1,5 +1,6 @@
 package com.example.trazoatrazo.navigation
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import com.example.trazoatrazo.drawings.flowers.RosaScreen
 import com.example.trazoatrazo.drawings.flowers.TulipanScreen
@@ -23,6 +24,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -33,6 +35,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.trazoatrazo.data.local.repository.PixelArtRepository
+import com.example.trazoatrazo.domain.data.CoinRewardNotifier
 import com.example.trazoatrazo.drawings.animals.CatBlackScreen
 import com.example.trazoatrazo.drawings.animals.TurtleScreen
 import com.example.trazoatrazo.drawings.flowers.FlowerScreen
@@ -94,9 +97,18 @@ fun AppNavigation(
     val appUsageViewModel: AppUsageViewModel = viewModel()
     val coloringViewModel: ColoringViewModel = viewModel()
     val collectionViewModel: CollectionViewModel = viewModel()
+
     val figureGranted by collectionViewModel.figureGranted.collectAsState()
     figureGranted?.let { event ->
         FigureGrantedDialog(event, onDismiss = collectionViewModel::clearFigureGranted)
+    }
+
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        CoinRewardNotifier.events.collect { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
     }
     val boxViewModel: BoxViewModel = viewModel()
 

@@ -292,7 +292,7 @@ fun PerritoScreen(onBack: () -> Unit) {
 
         val context = LocalContext.current
         val message = "🐶 ¡Hola, amiguito! 🐶"
-        val subMessage = "Un cachorrito de caramelo"
+        val subMessage = "Miraaaaa un perrito muy bonito :)"
 
         DrawingButtons(
             visible = etapa >= 4,
