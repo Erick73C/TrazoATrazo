@@ -42,10 +42,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -62,20 +59,16 @@ import com.example.trazoatrazo.navigation.Routes
 import com.example.trazoatrazo.ui.components.DrawingCard
 import com.example.trazoatrazo.presentation.gallery.GalleryScreen
 import com.example.trazoatrazo.ui.theme.AppColors
-import com.example.trazoatrazo.utils.adaptiveColorFor
 import com.example.trazoatrazo.utils.categoryLabelFor
 import kotlinx.coroutines.launch
 import com.example.trazoatrazo.ui.background.DynamicBackground
 import com.example.trazoatrazo.ui.background.LocalBackgroundConfig
 import com.example.trazoatrazo.ui.components.LockedCapsuleOverlay
 import com.example.trazoatrazo.ui.theme.LocalAppColors
-import com.example.trazoatrazo.ui.theme.LocalAppFont
-import com.example.trazoatrazo.ui.theme.LocalMessageStyle
 import com.example.trazoatrazo.ui.theme.LocalUiTransparency
-import com.example.trazoatrazo.ui.theme.MessageStyle
-import com.example.trazoatrazo.ui.theme.fontFamilyFor
 import com.example.trazoatrazo.utils.CapsuleUtils
 import com.example.trazoatrazo.presentation.usage.AppUsageViewModel
+import com.example.trazoatrazo.presentation.collectibles.AchievementsViewModel
 import com.example.trazoatrazo.ui.components.EventInfoBox
 import com.example.trazoatrazo.ui.components.UnlockBanner
 import com.example.trazoatrazo.ui.components.UpdateNotesDialog
@@ -88,6 +81,7 @@ import java.util.Random
 fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
     appUsageViewModel: AppUsageViewModel,
+    achievementsViewModel: AchievementsViewModel = viewModel(),
     onDrawingClick: (categoryId: String, drawingId: String) -> Unit,
     onLetterClick:  () -> Unit,
     onSettingsClick: () -> Unit,
@@ -99,7 +93,11 @@ fun HomeScreen(
     onAchievementsClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val achievementsUiState by achievementsViewModel.uiState.collectAsStateWithLifecycle()
     val transparency = LocalUiTransparency.current
+
+    val currentLevel = achievementsUiState.collector.level
+    val collectorLevelText = "Niv. ${currentLevel.level}: ${currentLevel.title}"
 
     // Racha de uso y notificaciones
     val daysOpenedCount by appUsageViewModel.daysOpenedCount.collectAsStateWithLifecycle()
@@ -172,7 +170,7 @@ fun HomeScreen(
                 animValueProvider = { headerAnim.value },
                 activeEvent       = uiState.activeEvent,
                 streakCount       = daysOpenedCount,
-                collectorLevel    = "Nivel 1",
+                collectorLevel    = collectorLevelText,
                 onSettingsClick   = onSettingsClick,
                 onUpdateNotesClick = onUpdateNotesClick,
                 onEventClick       = { viewModel.toggleEventInfo(true) },
@@ -708,10 +706,7 @@ private fun HomeMenu(
                             style = Stroke(2.2f.dp.toPx())
                         )
                     }
-                    .clickable {
-                        onAchievementsClick()
-                        android.widget.Toast.makeText(context, "🏆 Sección de Logros próximamente", android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    .clickable { onAchievementsClick() }
             ) {
                 // Decoración de fondo: Ícono trofeo semi-transparente
                 Text(

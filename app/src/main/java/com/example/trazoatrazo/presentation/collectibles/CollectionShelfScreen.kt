@@ -21,9 +21,10 @@ import com.example.trazoatrazo.ui.theme.AppColors
 
 @Composable
 fun CollectionShelfScreen(
-    viewModel:          CollectionViewModel,
-    onBack:             () -> Unit,
-    onCollectionClick:  (collectionId: String) -> Unit
+    viewModel:            CollectionViewModel,
+    onBack:               () -> Unit,
+    onCollectionClick:    (collectionId: String) -> Unit,
+    onAchievementsClick:  () -> Unit
 ) {
     val state by viewModel.listState.collectAsStateWithLifecycle()
 
@@ -58,6 +59,16 @@ fun CollectionShelfScreen(
                     color      = AppColors.Reversa,
                     modifier   = Modifier.weight(1f).padding(start = 12.dp)
                 )
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AppColors.Dominio)
+                        .clickable { onAchievementsClick() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text("🏆 Logros", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
+                }
             }
 
             // ── Lista de colecciones ────────────────────────────────────────

@@ -14,8 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.local.db.PixelArtDatabase
 import com.example.trazoatrazo.data.local.repository.PixelArtRepository
+import com.example.trazoatrazo.domain.data.AchievementsPreferences
 import com.example.trazoatrazo.domain.data.CoinRewardNotifier
 import com.example.trazoatrazo.domain.data.CollectiblesEconomyPreferences
+import com.example.trazoatrazo.domain.model.AchievementMetric
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -76,6 +78,8 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
 
     private val economyPrefs = CollectiblesEconomyPreferences(application)
 
+    private val achievementsPrefs = AchievementsPreferences(application)
+
     // ─────────────────────────────────────────────────────────────────────────
 
     init {
@@ -100,8 +104,8 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
     fun initNewDrawing(canvasSize: Int, themeId: String) {
         _editorState.value = PixelEditorUiState(
             canvasSize = canvasSize,
-            themeId    = themeId,
-            pixels     = List(canvasSize * canvasSize) { null },
+            themeId = themeId,
+            pixels = List(canvasSize * canvasSize) { null },
             paintOrder = emptyList()
         )
     }
@@ -112,19 +116,19 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
      */
     fun loadDrawing(drawingId: Long) {
         // Limpiar el estado anterior inmediatamente para evitar "efecto fantasma" en UI
-        _editorState.value = PixelEditorUiState(isSaving = true) 
-        
+        _editorState.value = PixelEditorUiState(isSaving = true)
+
         viewModelScope.launch {
             val artwork = repository.getDrawingForPlayback(drawingId) ?: return@launch
             _editorState.value = PixelEditorUiState(
-                drawingId  = artwork.id,
-                title      = artwork.title,
+                drawingId = artwork.id,
+                title = artwork.title,
                 canvasSize = artwork.canvasSize,
-                themeId    = artwork.themeId,
-                pixels     = artwork.pixels.toMutableList(),
+                themeId = artwork.themeId,
+                pixels = artwork.pixels.toMutableList(),
                 paintOrder = artwork.paintOrder,
-                isDirty    = false,
-                isSaving   = false
+                isDirty = false,
+                isSaving = false
             )
         }
     }
@@ -142,11 +146,11 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
     fun paintPixel(pixelIndex: Int, color: Color?) {
         _editorState.update { state ->
             val newPixels = state.pixels.toMutableList().also { it[pixelIndex] = color }
-            val newStep   = PixelArtRepository.StrokeStep(pixelIndex = pixelIndex, color = color)
+            val newStep = PixelArtRepository.StrokeStep(pixelIndex = pixelIndex, color = color)
             state.copy(
-                pixels     = newPixels,
+                pixels = newPixels,
                 paintOrder = state.paintOrder + newStep,
-                isDirty    = true
+                isDirty = true
             )
         }
     }
@@ -176,9 +180,9 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
                     ) else null
                 }
             state.copy(
-                pixels     = List(state.canvasSize * state.canvasSize) { null },
+                pixels = List(state.canvasSize * state.canvasSize) { null },
                 paintOrder = state.paintOrder + eraserSteps,
-                isDirty    = true
+                isDirty = true
             )
         }
     }
@@ -222,17 +226,18 @@ class PixelArtViewModel(application: Application) : AndroidViewModel(application
             if (state.drawingId == null && pixelsSnapshot.count { it != null } >= MIN_PIXELS_FOR_REWARD) {
                 economyPrefs.addCoins(SAVE_DRAWING_COINS)
                 CoinRewardNotifier.notify(SAVE_DRAWING_COINS, "dibujo guardado")
+                achievementsPrefs.increment(AchievementMetric.DRAWINGS_SAVED)
             }
 
             // Persistir el ID generado por Room para guardados futuros
             _editorState.update {
                 it.copy(
-                    drawingId  = savedId,
+                    drawingId = savedId,
                     canvasSize = canvasSize,
-                    pixels     = pixelsSnapshot,
+                    pixels = pixelsSnapshot,
                     paintOrder = paintOrderSnapshot,
-                    isDirty    = false,
-                    isSaving   = false
+                    isDirty = false,
+                    isSaving = false
                 )
             }
             onComplete(savedId)

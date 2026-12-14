@@ -6,10 +6,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.local.db.PixelArtDatabase
 import com.example.trazoatrazo.data.local.repository.ColoringRepository
+import com.example.trazoatrazo.domain.data.AchievementsPreferences
 import com.example.trazoatrazo.domain.data.CoinRewardNotifier
 import com.example.trazoatrazo.domain.data.CollectiblesEconomyPreferences
 import com.example.trazoatrazo.domain.data.coloringCatalog
 import com.example.trazoatrazo.domain.data.coloringCatalogById
+import com.example.trazoatrazo.domain.model.AchievementMetric
 import com.example.trazoatrazo.domain.model.ColoringDrawing
 import com.example.trazoatrazo.domain.model.ColoringProgress
 import com.example.trazoatrazo.domain.model.ColoringRegion
@@ -96,6 +98,8 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
     )
 
     private val economyPrefs = CollectiblesEconomyPreferences(application)
+
+    private val achievementsPrefs = AchievementsPreferences(application)
 
     private val _editorState = MutableStateFlow(ColoringEditorUiState())
     val editorState: StateFlow<ColoringEditorUiState> = _editorState.asStateFlow()
@@ -319,6 +323,7 @@ class ColoringViewModel(application: Application) : AndroidViewModel(application
                 viewModelScope.launch {
                     economyPrefs.addCoins(reward)
                     CoinRewardNotifier.notify(reward, "dibujo completado")
+                    achievementsPrefs.increment(AchievementMetric.COLORINGS_COMPLETED)
                 }
             }
         } else {

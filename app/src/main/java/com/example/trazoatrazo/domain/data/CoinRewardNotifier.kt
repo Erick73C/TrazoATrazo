@@ -10,10 +10,15 @@ import kotlinx.coroutines.flow.asSharedFlow
  * mensaje corto, sin que los ViewModels se conozcan entre sí.
  */
 object CoinRewardNotifier {
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     fun notify(coins: Int, reason: String) {
         _events.tryEmit("🪙 +$coins monedas · $reason")
+    }
+
+    /** Aviso de texto libre (logros, subidas de nivel). */
+    fun notifyMessage(text: String) {
+        _events.tryEmit(text)
     }
 }

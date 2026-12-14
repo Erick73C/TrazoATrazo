@@ -71,6 +71,8 @@ import com.example.trazoatrazo.utils.CapsuleUtils
 import com.example.trazoatrazo.utils.UnlockUtils
 import com.example.trazoatrazo.presentation.loading.AppLoadingScreen
 import com.example.trazoatrazo.drawings.special.ColoringEditorScreen
+import com.example.trazoatrazo.presentation.collectibles.AchievementsScreen
+import com.example.trazoatrazo.presentation.collectibles.AchievementsViewModel
 import com.example.trazoatrazo.presentation.coloring.ColoringListScreen
 import com.example.trazoatrazo.presentation.coloring.ColoringViewModel
 import com.example.trazoatrazo.presentation.collectibles.CollectionShelfScreen
@@ -97,6 +99,7 @@ fun AppNavigation(
     val appUsageViewModel: AppUsageViewModel = viewModel()
     val coloringViewModel: ColoringViewModel = viewModel()
     val collectionViewModel: CollectionViewModel = viewModel()
+    val achievementsViewModel: AchievementsViewModel = viewModel()
 
     val figureGranted by collectionViewModel.figureGranted.collectAsState()
     figureGranted?.let { event ->
@@ -137,6 +140,7 @@ fun AppNavigation(
                     composable(Routes.HOME) {
                         HomeScreen(
                             appUsageViewModel = appUsageViewModel,
+                            achievementsViewModel = achievementsViewModel,
                             onDrawingClick = { categoryId, drawingId ->
                                 navController.navigate(Routes.drawing(categoryId, drawingId))
                             },
@@ -146,7 +150,8 @@ fun AppNavigation(
                             onMyCreationsClick = { navController.navigate(Routes.MY_CREATIONS) },
                             onColoringClick = { navController.navigate(Routes.COLORING_LIST) },
                             onCollectiblesClick = { navController.navigate(Routes.COLLECTIBLES) },
-                            onBoxesClick = { navController.navigate(Routes.BOXES) }
+                            onBoxesClick = { navController.navigate(Routes.BOXES) },
+                            onAchievementsClick = { navController.navigate(Routes.ACHIEVEMENTS) }
                         )
                     }
 
@@ -162,7 +167,15 @@ fun AppNavigation(
                             onBack = { navController.popBackStack() },
                             onCollectionClick = { collectionId ->
                                 navController.navigate(Routes.collectionDetail(collectionId))
-                            }
+                            },
+                            onAchievementsClick = { navController.navigate(Routes.ACHIEVEMENTS) }
+                        )
+                    }
+
+                    composable(Routes.ACHIEVEMENTS) {
+                        AchievementsScreen(
+                            viewModel = achievementsViewModel,
+                            onBack = { navController.popBackStack() }
                         )
                     }
 

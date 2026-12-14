@@ -16,11 +16,11 @@ data class CollectorLevel(
 /** Niveles ordenados por [CollectorLevel.xpRequired]. El nivel 1 no da premio. */
 val collectorLevels: List<CollectorLevel> = listOf(
     CollectorLevel(1, "Aprendiz",         "🖍️", 0,   AchievementReward()),
-    CollectorLevel(2, "Dibujante",        "✏️", 30,  AchievementReward(coins = 50)),
-    CollectorLevel(3, "Ilustrador",       "🎨", 80,  AchievementReward(boxId = "box_basic_free")),
-    CollectorLevel(4, "Artista",          "🖌️", 150, AchievementReward(figureId = "figure_cat_black")),
-    CollectorLevel(5, "Maestro del trazo","🏆", 250, AchievementReward(figureId = "figure_harley", boxId = "box_premium_coins")),
-    CollectorLevel(6, "Leyenda",          "✨", 380, AchievementReward(coins = 300))
+    CollectorLevel(2, "Dibujante",        "✏️", 50,  AchievementReward(coins = 50)),
+    CollectorLevel(3, "Ilustrador",       "🎨", 100,  AchievementReward(boxId = "box_basic_free")),
+    CollectorLevel(4, "Artista",          "🖌️", 350, AchievementReward(figureId = "figure_cat_black")),
+    CollectorLevel(5, "Maestro del trazo","🏆", 650, AchievementReward(figureId = "figure_harley", boxId = "box_premium_coins")),
+    CollectorLevel(6, "Leyenda",          "✨", 1080, AchievementReward(coins = 300))
 )
 
 /** Nivel correspondiente a [xp] (siempre existe: el primero requiere 0). */
@@ -36,7 +36,7 @@ private const val XP_PER_COMPLETED_COLLECTION = 50
 
 private fun xpForRarity(rarity: Rarity): Int = when (rarity) {
     Rarity.COMUN      -> 10
-    Rarity.RARA       -> 20
+    Rarity.RARA       -> 15
     Rarity.EPICA      -> 40
     Rarity.LEGENDARIA -> 100
 }

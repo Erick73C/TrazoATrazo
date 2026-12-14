@@ -36,6 +36,12 @@ val achievementsCatalog: List<AchievementDefinition> = listOf(
         "📅", STREAK_DAYS, 7, AchievementReward(boxId = basicFreeBox.id)),
     AchievementDefinition("ach_streak_30", "Ya un mes", "Abre la app 30 días distintos.",
         "🗓️", STREAK_DAYS, 30, AchievementReward(coins = 100, boxId = premiumCoinBox.id)),
+    AchievementDefinition("ach_streak_40", "Un poco mas que un mes", "Abre la app 40 días distintos.",
+        "🗓️", STREAK_DAYS, 40, AchievementReward(coins = 130, boxId = premiumCoinBox.id)),
+    AchievementDefinition("ach_streak_50", "50 dias :O", "Abre la app 50 días distintos.",
+        "🗓️", STREAK_DAYS, 50, AchievementReward(coins = 150, boxId = premiumCoinBox.id)),
+    AchievementDefinition("ach_streak_100", "100 DIAS EN LA APP :O", "Abre la app 30 días distintos.",
+        "🗓️", STREAK_DAYS, 100, AchievementReward(coins = 100, boxId = premiumCoinBox.id)),
 
     // ── Cajas ────────────────────────────────────────────────────────────
     AchievementDefinition("ach_boxes_1", "Primera caja", "Abre tu primera caja.",

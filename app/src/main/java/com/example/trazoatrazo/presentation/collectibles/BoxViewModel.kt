@@ -5,10 +5,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.trazoatrazo.data.local.db.PixelArtDatabase
 import com.example.trazoatrazo.data.local.repository.CollectionRepository
+import com.example.trazoatrazo.domain.data.AchievementsPreferences
 import com.example.trazoatrazo.domain.data.CollectiblesEconomyPreferences
 import com.example.trazoatrazo.domain.data.boxesCatalogById
 import com.example.trazoatrazo.domain.data.drawFigureFor
 import com.example.trazoatrazo.domain.data.drawRarity
+import com.example.trazoatrazo.domain.model.AchievementMetric
 import com.example.trazoatrazo.domain.model.colection.BoxDefinition
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +40,8 @@ sealed class BoxOpeningState {
 class BoxViewModel(application: Application) : AndroidViewModel(application) {
 
     private val economyPrefs = CollectiblesEconomyPreferences(application)
+
+    private val achievementsPrefs = AchievementsPreferences(application)
     private val collectionRepository = CollectionRepository(
         PixelArtDatabase.getInstance(application).figureInventoryDao()
     )
@@ -89,6 +93,8 @@ class BoxViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val consumed = economyPrefs.consumeBox(boxId)
             if (!consumed) return@launch
+
+            achievementsPrefs.increment(AchievementMetric.BOXES_OPENED)
 
             _openingState.value = BoxOpeningState.Opening(box)
 

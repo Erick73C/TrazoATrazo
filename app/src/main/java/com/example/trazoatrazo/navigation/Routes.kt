@@ -22,6 +22,8 @@ object Routes {
 
     const val SHOP = "shop"
 
+    const val ACHIEVEMENTS = "achievements"
+
     const val PIXEL_EDITOR_NEW  = "pixel_editor_new"
 
     const val PIXEL_EDITOR_EDIT = "pixel_editor_edit/{artworkId}"
