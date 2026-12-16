@@ -100,6 +100,7 @@ fun AppNavigation(
     val coloringViewModel: ColoringViewModel = viewModel()
     val collectionViewModel: CollectionViewModel = viewModel()
     val achievementsViewModel: AchievementsViewModel = viewModel()
+    val achievementsState by achievementsViewModel.uiState.collectAsStateWithLifecycle()
 
     val figureGranted by collectionViewModel.figureGranted.collectAsState()
     figureGranted?.let { event ->
@@ -164,6 +165,7 @@ fun AppNavigation(
                     composable(Routes.COLLECTIBLES) {
                         CollectionShelfScreen(
                             viewModel = collectionViewModel,
+                            hasClaimable = achievementsState.claimableCount > 0,
                             onBack = { navController.popBackStack() },
                             onCollectionClick = { collectionId ->
                                 navController.navigate(Routes.collectionDetail(collectionId))

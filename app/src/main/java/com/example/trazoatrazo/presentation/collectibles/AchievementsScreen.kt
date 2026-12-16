@@ -21,7 +21,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.trazoatrazo.domain.data.boxesCatalogById
 import com.example.trazoatrazo.domain.data.figuresCatalogById
 import com.example.trazoatrazo.domain.model.AchievementReward
+import com.example.trazoatrazo.ui.skin.uiSkinFromId
 import com.example.trazoatrazo.ui.theme.AppColors
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 
 /** Logros + nivel de coleccionista. Sin lógica propia: todo viene de [AchievementsViewModel]. */
 @Composable
@@ -58,7 +66,7 @@ fun AchievementsScreen(
                     modifier = Modifier.weight(1f).padding(start = 12.dp)
                 )
                 Text(
-                    text = "${state.unlockedCount}/${state.achievements.size}",
+                    text = "${state.claimedCount}/${state.achievements.size}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppColors.Tecnica
@@ -110,27 +118,48 @@ fun AchievementsScreen(
                             fontSize = 11.sp,
                             color = AppColors.ReversaSuave
                         )
+
+                        c.claimableLevels.firstOrNull()?.let { lvl ->
+                            Spacer(Modifier.height(10.dp))
+                            ClaimButton(
+                                text = "🎁 Reclamar nivel ${lvl.level} · ${rewardLabel(lvl.reward).ifEmpty { lvl.title }}",
+                                onClick = { viewModel.claimLevel(lvl.level) }
+                            )
+                        }
                     }
                 }
 
-                // ── Logros ───────────────────────────────────────────────────
+                // Logros
+
                 items(state.achievements, key = { it.definition.id }) { item ->
                     val def = item.definition
+
+                    // Pulso suave solo para los reclamables: llama la atención sin saturar
+                    val pulse by rememberInfiniteTransition(label = "claimPulse").animateFloat(
+                        initialValue = 0.35f, targetValue = 1f, label = "pulseAlpha",
+                        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse)
+                    )
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .alpha(if (item.isUnlocked) 1f else 0.75f)
+                            .alpha(if (item.isClaimed) 0.6f else 1f)
                             .clip(RoundedCornerShape(14.dp))
                             .background(AppColors.Sombra)
+                            .then(
+                                if (item.isClaimable)
+                                    Modifier.border(2.dp, Color(0xFFFFC857).copy(alpha = pulse), RoundedCornerShape(14.dp))
+                                else Modifier
+                            )
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(if (item.isUnlocked) def.emoji else "🔒", fontSize = 26.sp)
+                        Text(if (item.status == AchievementStatus.LOCKED) "🔒" else def.emoji, fontSize = 26.sp)
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(def.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Reversa)
                             Text(def.description, fontSize = 11.sp, color = AppColors.Eco)
-                            if (!item.isUnlocked) {
+                            if (item.status == AchievementStatus.LOCKED) {
                                 Spacer(Modifier.height(6.dp))
                                 LinearProgressIndicator(
                                     progress = { item.progressFraction },
@@ -145,10 +174,18 @@ fun AchievementsScreen(
                                 color = AppColors.ReversaSuave,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
+                            if (item.isClaimable) {
+                                Spacer(Modifier.height(8.dp))
+                                ClaimButton(text = "🎁 ¡Reclamar!", onClick = { viewModel.claimAchievement(def.id) })
+                            }
                         }
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = if (item.isUnlocked) "✅" else "${item.shownCurrent}/${def.target}",
+                            text = when (item.status) {
+                                AchievementStatus.CLAIMED   -> "✅"
+                                AchievementStatus.CLAIMABLE -> "✨"
+                                AchievementStatus.LOCKED    -> "${item.shownCurrent}/${def.target}"
+                            },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = AppColors.Tecnica
@@ -164,5 +201,21 @@ fun AchievementsScreen(
 private fun rewardLabel(r: AchievementReward): String = listOfNotNull(
     r.coins.takeIf { it > 0 }?.let { "$it 🪙" },
     r.boxId?.let { boxesCatalogById[it]?.let { b -> "${b.emoji} ${b.name}" } },
-    r.figureId?.let { figuresCatalogById[it]?.name }
+    r.figureId?.let { figuresCatalogById[it]?.name },
+    r.themeId?.let { "🎭 ${uiSkinFromId(it).displayName}" }
 ).joinToString(" · ")
+
+
+/** Botón dorado de "reclamar", visualmente distinto del resto de la UI. */
+@Composable
+private fun ClaimButton(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFFFFC857))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3B2A00))
+    }
+}

@@ -16,11 +16,11 @@ data class CollectorLevel(
 /** Niveles ordenados por [CollectorLevel.xpRequired]. El nivel 1 no da premio. */
 val collectorLevels: List<CollectorLevel> = listOf(
     CollectorLevel(1, "Aprendiz",         "🖍️", 0,   AchievementReward()),
-    CollectorLevel(2, "Dibujante",        "✏️", 50,  AchievementReward(coins = 50)),
-    CollectorLevel(3, "Ilustrador",       "🎨", 100,  AchievementReward(boxId = "box_basic_free")),
-    CollectorLevel(4, "Artista",          "🖌️", 350, AchievementReward(figureId = "figure_cat_black")),
+    CollectorLevel(2, "Dibujante",        "✏️", 50,   AchievementReward(coins = 50, themeId = "capybara")),
+    CollectorLevel(3, "Ilustrador",       "🎨", 100,  AchievementReward(boxId = "box_basic_free", themeId = "frog")),
+    CollectorLevel(4, "Artista",          "🖌️", 350,  AchievementReward(figureId = "figure_cat_black", themeId = "cat_dog")),
     CollectorLevel(5, "Maestro del trazo","🏆", 650, AchievementReward(figureId = "figure_harley", boxId = "box_premium_coins")),
-    CollectorLevel(6, "Leyenda",          "✨", 1080, AchievementReward(coins = 300))
+    CollectorLevel(6, "Leyenda",          "✨", 1080, AchievementReward(coins = 300, themeId = "heart_pepe"))
 )
 
 /** Nivel correspondiente a [xp] (siempre existe: el primero requiere 0). */

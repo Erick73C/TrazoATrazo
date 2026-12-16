@@ -19,8 +19,10 @@ private val Context.achievementsDataStore: DataStore<Preferences> by preferences
 )
 
 private object AchievementKeys {
-    val UNLOCKED_IDS         = stringSetPreferencesKey("unlocked_achievement_ids")
-    val LAST_REWARDED_LEVEL  = intPreferencesKey("last_rewarded_level")
+    // Claves "claimed_*": las antiguas ("unlocked_achievement_ids",
+    // "last_rewarded_level") quedan sin uso a propósito = reinicio de recompensas.
+    val CLAIMED_ACHIEVEMENT_IDS = stringSetPreferencesKey("claimed_achievement_ids")
+    val CLAIMED_LEVELS          = stringSetPreferencesKey("claimed_levels")
 
     /** Un contador por métrica de evento: "counter_BOXES_OPENED", etc. */
     fun counter(metric: AchievementMetric) = intPreferencesKey("counter_${metric.name}")
@@ -31,17 +33,15 @@ private object AchievementKeys {
  *
  * Guarda SOLO lo que no se puede derivar de otros datos:
  * - contadores de eventos (cajas abiertas, dibujos coloreados/guardados),
- * - ids de logros ya desbloqueados (y pagados),
- * - último nivel de coleccionista cuya recompensa ya se entregó.
+ * - ids de logros cuya recompensa ya fue RECLAMADA por el usuario,
+ * - niveles de coleccionista cuya recompensa ya fue reclamada.
  *
- * Las métricas derivables (figuras, estrellas, racha...) NO se guardan aquí:
- * se leen de Room / [AppUsagePreferences].
+ * Las métricas derivables (figuras, estrellas, racha...) NO se guardan aquí.
  */
 class AchievementsPreferences(private val context: Context) {
 
     // ── Contadores de eventos ───────────────────────────────────────────────
 
-    /** Contadores de todas las métricas de evento; las que nunca se incrementaron valen 0. */
     fun getCountersFlow(): Flow<Map<AchievementMetric, Int>> =
         context.achievementsDataStore.data
             .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
@@ -57,50 +57,46 @@ class AchievementsPreferences(private val context: Context) {
         }
     }
 
-    // ── Logros desbloqueados ────────────────────────────────────────────────
+    // ── Logros reclamados ───────────────────────────────────────────────────
 
-    fun getUnlockedIdsFlow(): Flow<Set<String>> =
+    fun getClaimedIdsFlow(): Flow<Set<String>> =
         context.achievementsDataStore.data
             .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-            .map { prefs -> prefs[AchievementKeys.UNLOCKED_IDS] ?: emptySet() }
+            .map { prefs -> prefs[AchievementKeys.CLAIMED_ACHIEVEMENT_IDS] ?: emptySet() }
 
     /**
-     * Marca [id] como desbloqueado. Devuelve `true` SOLO si era nuevo:
-     * la comprobación y la escritura ocurren dentro del mismo `edit`
-     * (atómico), así que dos evaluaciones simultáneas no pagan dos veces
-     * la misma recompensa.
+     * Marca [id] como reclamado. Devuelve `true` SOLO si era nuevo: la
+     * comprobación y la escritura van en el mismo `edit` (atómico), así que
+     * un doble toque no paga dos veces.
      */
-    suspend fun markUnlocked(id: String): Boolean {
+    suspend fun markClaimed(id: String): Boolean {
         var isNew = false
         context.achievementsDataStore.edit { prefs ->
-            val current = prefs[AchievementKeys.UNLOCKED_IDS] ?: emptySet()
+            val current = prefs[AchievementKeys.CLAIMED_ACHIEVEMENT_IDS] ?: emptySet()
             if (id !in current) {
-                prefs[AchievementKeys.UNLOCKED_IDS] = current + id
+                prefs[AchievementKeys.CLAIMED_ACHIEVEMENT_IDS] = current + id
                 isNew = true
             }
         }
         return isNew
     }
 
-    // ── Recompensas de nivel ────────────────────────────────────────────────
+    // ── Niveles reclamados ──────────────────────────────────────────────────
 
-    /** Último nivel cuya recompensa ya se pagó. El nivel 1 no da premio, por eso el valor base es 1. */
-    fun getLastRewardedLevelFlow(): Flow<Int> =
+    fun getClaimedLevelsFlow(): Flow<Set<Int>> =
         context.achievementsDataStore.data
             .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-            .map { prefs -> prefs[AchievementKeys.LAST_REWARDED_LEVEL] ?: 1 }
+            .map { prefs ->
+                (prefs[AchievementKeys.CLAIMED_LEVELS] ?: emptySet()).mapNotNull { it.toIntOrNull() }.toSet()
+            }
 
-    /**
-     * Registra que se va a pagar la recompensa de [level]. Devuelve `true`
-     * solo si [level] es mayor que el último pagado (atómico). Si el usuario
-     * sube varios niveles de golpe, se llama una vez por nivel, en orden.
-     */
-    suspend fun markLevelRewarded(level: Int): Boolean {
+    /** Igual que [markClaimed], para la recompensa de un nivel. */
+    suspend fun markLevelClaimed(level: Int): Boolean {
         var isNew = false
         context.achievementsDataStore.edit { prefs ->
-            val last = prefs[AchievementKeys.LAST_REWARDED_LEVEL] ?: 1
-            if (level > last) {
-                prefs[AchievementKeys.LAST_REWARDED_LEVEL] = level
+            val current = prefs[AchievementKeys.CLAIMED_LEVELS] ?: emptySet()
+            if (level.toString() !in current) {
+                prefs[AchievementKeys.CLAIMED_LEVELS] = current + level.toString()
                 isNew = true
             }
         }

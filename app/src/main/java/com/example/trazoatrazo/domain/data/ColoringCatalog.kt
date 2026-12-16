@@ -2544,6 +2544,242 @@ private val SnowMan= ColoringDrawing(
     gridHeight   = 42
 )
 
+// 29 Yoshy
+
+private val yoshiPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF1F1D17),
+            label = "Negro contornos"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFF1E7D50),
+            label = "Verde oscuro sombras"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFF56A759),
+            label = "Verde cuerpo"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFF7BC158),
+            label = "Verde claro detalles"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFFB03F42),
+            label = "Rojo zapatos y accesorios"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFFE87749),
+            label = "Naranja detalles"
+        )
+    )
+)
+
+
+private val yoshiGrid = listOf(
+    "000000000000001101100000000",
+    "000000000000014414410000000",
+    "000000000000124000001000000",
+    "000000000111120010101000000",
+    "000000001566100010101000000",
+    "000000001551100000001110000",
+    "000000001114310001014441000",
+    "000000015134341114144444100",
+    "000000155134300043444141410",
+    "000000155123000033444444410",
+    "000000011123000013344444410",
+    "000000001122000012333444410",
+    "000000001512200112233333310",
+    "000000000111220012222333100",
+    "000000000151230001222211000",
+    "000000111112330011111100000",
+    "000001601112300011100000000",
+    "000115611344300010410000000",
+    "011101142341000011041000000",
+    "014311443410000011141000000",
+    "010213440041000011441000000",
+    "010023440011000114441000000",
+    "001022343441000113331000000",
+    "001001233310001111110000000",
+    "000111111100001000000000000",
+    "000155661001111000000000000",
+    "000155661116111000000000000",
+    "001555506155660100000000000",
+    "001555666155556100000000000",
+    "001111111111111100000000000"
+)
+
+private val yoshi= ColoringDrawing(
+    id           = "yoshi",
+    title        = "Yoshi",
+    category     = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "🐲",
+    palette      = yoshiPalette,
+    regions      = regionsFromGrid(yoshiGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 27,
+    gridHeight   = 30
+)
+
+//30 WALL-E
+
+private val wallEPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF242424),
+            label = "Negro contornos"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFF646464),
+            label = "Gris oscuro"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFC8C8C8),
+            label = "Gris claro metálico"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFF663817),
+            label = "Marrón oxidado"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFFB99B72),
+            label = "Beige y detalles"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFFF2D94E),
+            label = "Amarillo cuerpo"
+        ),
+        ColoringPaletteColor(
+            number = 7,
+            color = Color(0xFFE52B27),
+            label = "Rojo indicador"
+        )
+    )
+)
+
+private val wallEGrid = listOf(
+    "00000000000000004444044440000000000",
+    "00000000000444445554445554400000000",
+    "00000000444445111554545511154400000",
+    "00000044554551155154545115515540000",
+    "00004445545551112154545111215554000",
+    "00045545545551112154545111215554000",
+    "00045545545551121154545112115554000",
+    "00045575545555111545554511155554000",
+    "00045545554555555445555455555540000",
+    "00004474555455544664555544555400000",
+    "00000000447444446666444444444000000",
+    "00000000040004026666400000000000000",
+    "00000000004440002666620000000000000",
+    "00000000000000004666620000000000000",
+    "00000000000000024444420000000000000",
+    "00000000000000466666200000000000000",
+    "00000044222224224444442222220000000",
+    "00000266666613331333333313340000000",
+    "00002444333315531555111113542000000",
+    "00046635222315531666166113525220000",
+    "00026355555215531666116113525552000",
+    "00044455222222231555111113522222222",
+    "00001611255255255555555555522552552",
+    "00011111255255266666666666622552552",
+    "00111444425525526666666666644255255",
+    "00144144425525526666666666624255255",
+    "00144144425525526666666666624255255",
+    "01111114442222266666666666624412222",
+    "01114411444126666616161677644441000",
+    "01114411444146666616161677624441000",
+    "14411111747446666666666666624444100",
+    "14441144144442422442422422221444100",
+    "14441144147441000000144411441444410",
+    "14441144144441000000144411441444410",
+    "14411111444441000000144111117474710"
+)
+
+private val WallE= ColoringDrawing(
+    id           = "WallE",
+    title        = "WALL-E",
+    category     = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "🤖",
+    palette      = wallEPalette,
+    regions      = regionsFromGrid(wallEGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 35,
+    gridHeight   = 35
+)
+
+//31Ramo de Tulipanes
+
+private val tulipanesPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(number = 1, color = Color(0xFFA30657), label = "Rosa oscuro contorno"),
+        ColoringPaletteColor(number = 2, color = Color(0xFFC50364), label = "Magenta oscuro"),
+        ColoringPaletteColor(number = 3, color = Color(0xFFF83C8D), label = "Rosa intenso"),
+        ColoringPaletteColor(number = 4, color = Color(0xFFFA5C9C), label = "Rosa medio"),
+        ColoringPaletteColor(number = 5, color = Color(0xFFFB87BB), label = "Rosa claro"),
+        ColoringPaletteColor(number = 6, color = Color(0xFFFDA9D0), label = "Rosa pastel"),
+        ColoringPaletteColor(number = 7, color = Color(0xFF0E5F18), label = "Verde oscuro"),
+        ColoringPaletteColor(number = 8, color = Color(0xFF57A907), label = "Verde hojas"),
+        ColoringPaletteColor(number = 9, color = Color(0xFF85CE14), label = "Verde claro")
+    )
+)
+
+private val tulipanesGrid = listOf(
+    "00000000000200000000000",
+    "00000000002620000000000",
+    "00000000206660200000000",
+    "00000000262626200000000",
+    "00000002366266420000000",
+    "00025202366266320252000",
+    "00225522356266322552200",
+    "02662620236263202626620",
+    "26666242024242024266632",
+    "23466642001110024666432",
+    "02456642000700024665420",
+    "02446542000700724564420",
+    "00244420700707702444200",
+    "00022700770708700722000",
+    "77700770790779707600777",
+    "07877070797789707077870",
+    "00799777088797077799700",
+    "00789997079787079998700",
+    "00078888778787788887000",
+    "00007777707770777770000",
+    "00000222217771222200000",
+    "00002566532523666520000",
+    "00002562222422226520000",
+    "00000266621112666200000",
+    "00000222243845222200000",
+    "00000002557075620000000",
+    "00000026627072662000000",
+    "00000266207070266200000",
+    "00000224007070042200000",
+    "00000002007070020000000"
+)
+
+private val RamoTulipanes= ColoringDrawing(
+    id           = "RamoTulipanes",
+    title        = "Ramo de Tulipanes",
+    category     = ColoringCategory.FLOWERS,
+    thumbnailEmoji = "🌷",
+    palette      = tulipanesPalette,
+    regions      = regionsFromGrid(tulipanesGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 23,
+    gridHeight   = 30
+)
+
 
 // ── Catálogo completo ───────────────────────────────────────────────────────
 val coloringCatalog: List<ColoringDrawing> = listOf(
@@ -2551,9 +2787,11 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     florSimple,
     ramenBowl,
     princesaysapo,
+    RamoTulipanes,
     cuteFox,
     FlorYMariquitas,
     magicFrog,
+    yoshi,
     PrincesaJazmin,
     christmasTree,
     catberri,
@@ -2561,6 +2799,7 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     zombiMinecraft,
     cuteCat,
     SailorMoon,
+    WallE,
     tntBlock,
     steck,
     spiderman,

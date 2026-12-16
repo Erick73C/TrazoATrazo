@@ -33,7 +33,7 @@ val achievementsCatalog: List<AchievementDefinition> = listOf(
     AchievementDefinition("ach_streak_3", "Constante", "Abre la app 3 días distintos.",
         "🔥", STREAK_DAYS, 3, AchievementReward(coins = 20)),
     AchievementDefinition("ach_streak_7", "Una semana", "Abre la app 7 días distintos.",
-        "📅", STREAK_DAYS, 7, AchievementReward(boxId = basicFreeBox.id)),
+        "📅", STREAK_DAYS, 7, AchievementReward(boxId = basicFreeBox.id, themeId = "facepalm")),
     AchievementDefinition("ach_streak_30", "Ya un mes", "Abre la app 30 días distintos.",
         "🗓️", STREAK_DAYS, 30, AchievementReward(coins = 100, boxId = premiumCoinBox.id)),
     AchievementDefinition("ach_streak_40", "Un poco mas que un mes", "Abre la app 40 días distintos.",

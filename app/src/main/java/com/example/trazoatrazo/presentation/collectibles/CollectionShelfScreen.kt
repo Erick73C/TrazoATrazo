@@ -24,6 +24,7 @@ fun CollectionShelfScreen(
     viewModel:            CollectionViewModel,
     onBack:               () -> Unit,
     onCollectionClick:    (collectionId: String) -> Unit,
+    hasClaimable: Boolean,
     onAchievementsClick:  () -> Unit
 ) {
     val state by viewModel.listState.collectAsStateWithLifecycle()
@@ -67,7 +68,7 @@ fun CollectionShelfScreen(
                         .clickable { onAchievementsClick() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("🏆 Logros", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
+                    Text(if (hasClaimable) "🏆 Logros ●" else "🏆 Logros", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
                 }
             }
 
