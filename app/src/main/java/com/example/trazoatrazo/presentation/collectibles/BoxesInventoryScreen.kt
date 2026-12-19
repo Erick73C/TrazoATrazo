@@ -19,6 +19,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.trazoatrazo.domain.data.boxesCatalog
 import com.example.trazoatrazo.domain.model.colection.BoxDefinition
 import com.example.trazoatrazo.ui.theme.AppColors
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.SkinnedSurface
+import com.example.trazoatrazo.ui.skin.skinAccent
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
 
 @Composable
 fun BoxesInventoryScreen(
@@ -35,6 +40,7 @@ fun BoxesInventoryScreen(
             .fillMaxSize()
             .background(AppColors.Vacio)
     ) {
+
         Column(modifier = Modifier.fillMaxSize()) {
 
             // ── Header ───────────────────────────────────────────────────────
@@ -118,63 +124,57 @@ private fun BoxRow(
         canClaimFree = box.freeCooldownHours != null && viewModel.canClaimFreeBox(box.id)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.Sombra)
-            .padding(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(box.emoji, fontSize = 30.sp)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(box.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Reversa)
-                Text(box.description, fontSize = 11.sp, color = AppColors.Eco)
-            }
-            Text("×$owned", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.Tecnica)
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Botón reclamar gratis
-            if (box.freeCooldownHours != null) {
-                Box(
-                    modifier = Modifier
-                        .alpha(if (canClaimFree) 1f else 0.4f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AppColors.Dominio)
-                        .then(
-                            if (canClaimFree) Modifier.clickable {
-                                viewModel.claimFreeBox(box.id)
-                                canClaimFree = false
-                            } else Modifier
-                        )
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        text = if (canClaimFree) "🎁 Reclamar gratis" else "⏳ En espera",
-                        fontSize = 12.sp,
-                        color = AppColors.Reversa
-                    )
+    SkinnedSurface(modifier = Modifier.fillMaxWidth(), role = SkinRole.FEATURED) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(box.emoji, fontSize = 30.sp)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(box.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = skinText())
+                    Text(box.description, fontSize = 11.sp, color = skinMuted())
                 }
+                Text("×$owned", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = skinAccent())
             }
 
+            Spacer(Modifier.height(12.dp))
 
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Botón reclamar gratis
+                if (box.freeCooldownHours != null) {
+                    Box(
+                        modifier = Modifier
+                            .alpha(if (canClaimFree) 1f else 0.4f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(AppColors.Dominio)
+                            .then(
+                                if (canClaimFree) Modifier.clickable {
+                                    viewModel.claimFreeBox(box.id)
+                                    canClaimFree = false
+                                } else Modifier
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = if (canClaimFree) "🎁 Reclamar gratis" else "⏳ En espera",
+                            fontSize = 12.sp,
+                            color = AppColors.Reversa
+                        )
+                    }
+                }
 
-            Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
 
-            // Botón abrir (solo si hay al menos una)
-            if (owned > 0) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AppColors.Tecnica)
-                        .clickable(onClick = onOpenBox)
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    Text("Abrir ▶", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+                // Botón abrir (solo si hay al menos una)
+                if (owned > 0) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(AppColors.Tecnica)
+                            .clickable(onClick = onOpenBox)
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Text("Abrir ▶", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+                    }
                 }
             }
         }

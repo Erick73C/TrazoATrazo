@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.trazoatrazo.domain.data.boxesCatalog
 import com.example.trazoatrazo.domain.model.colection.BoxDefinition
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.SkinnedSurface
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
 import com.example.trazoatrazo.ui.theme.AppColors
 
 /** Tienda: compra de cajas con monedas. Reutiliza [BoxViewModel], sin lógica propia. */
@@ -114,30 +118,28 @@ private fun ShopItemRow(
     val cost      = box.coinCost ?: return
     val canAfford = coinBalance >= cost
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.Sombra)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(box.emoji, fontSize = 32.sp)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(box.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Reversa)
-            Text(box.description, fontSize = 11.sp, color = AppColors.Eco)
-            Text("Tienes: $owned", fontSize = 11.sp, color = AppColors.ReversaSuave)
-        }
-        Box(
-            modifier = Modifier
-                .alpha(if (canAfford) 1f else 0.4f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(AppColors.Maldicion)
-                .then(if (canAfford) Modifier.clickable(onClick = onBuy) else Modifier)
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+    SkinnedSurface(modifier = Modifier.fillMaxWidth(), role = SkinRole.FEATURED) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("🪙 $cost", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(box.emoji, fontSize = 32.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(box.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = skinText())
+                Text(box.description, fontSize = 11.sp, color = skinMuted())
+                Text("Tienes: $owned", fontSize = 11.sp, color = skinMuted(AppColors.ReversaSuave))
+            }
+            Box(
+                modifier = Modifier
+                    .alpha(if (canAfford) 1f else 0.4f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AppColors.Maldicion)
+                    .then(if (canAfford) Modifier.clickable(onClick = onBuy) else Modifier)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text("🪙 $cost", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
         }
     }
 }

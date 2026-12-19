@@ -18,6 +18,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.trazoatrazo.ui.theme.AppColors
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.SkinnedSurface
+import com.example.trazoatrazo.ui.skin.skinAccent
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.skinTrack
 
 @Composable
 fun CollectionShelfScreen(
@@ -103,49 +109,48 @@ private fun CollectionRow(
     item:    CollectionUiItem,
     onClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.Sombra)
-            .clickable(onClick = onClick)
-            .padding(16.dp)
+    SkinnedSurface(
+        modifier = Modifier.fillMaxWidth(),
+        role     = SkinRole.FEATURED,
+        onClick  = onClick
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(item.collection.emoji, fontSize = 28.sp)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(item.collection.emoji, fontSize = 28.sp)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text       = item.collection.title,
+                        fontSize   = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color      = skinText()
+                    )
+                    Text(
+                        text     = item.collection.franchise,
+                        fontSize = 11.sp,
+                        color    = skinMuted()
+                    )
+                }
                 Text(
-                    text       = item.collection.title,
-                    fontSize   = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color      = AppColors.Reversa
-                )
-                Text(
-                    text     = item.collection.franchise,
-                    fontSize = 11.sp,
-                    color    = AppColors.Eco
+                    text       = "${item.unlockedCount}/${item.totalCount}",
+                    fontSize   = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color      = skinAccent()
                 )
             }
-            Text(
-                text       = "${item.unlockedCount}/${item.totalCount}",
-                fontSize   = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color      = AppColors.Tecnica
+
+            Spacer(Modifier.height(10.dp))
+
+            val progress = if (item.totalCount > 0) item.unlockedCount / item.totalCount.toFloat() else 0f
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
+                color      = skinAccent(AppColors.Maldicion),
+                trackColor = skinTrack()
             )
         }
-
-        Spacer(Modifier.height(10.dp))
-
-        val progress = if (item.totalCount > 0) item.unlockedCount / item.totalCount.toFloat() else 0f
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
-            color       = AppColors.Maldicion,
-            trackColor  = AppColors.Dominio
-        )
     }
 }

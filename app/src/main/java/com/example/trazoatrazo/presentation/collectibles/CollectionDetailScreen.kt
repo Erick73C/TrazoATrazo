@@ -16,6 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.SkinnedSurface
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
 import com.example.trazoatrazo.ui.theme.AppColors
 
 @Composable
@@ -114,34 +118,38 @@ private fun FigureSlot(
     item:    FigureUiItem,
     onClick: () -> Unit
 ) {
-    Column(
+    SkinnedSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.85f)
-            .clip(RoundedCornerShape(14.dp))
-            .background(AppColors.Sombra)
-            .clickable(enabled = item.isUnlocked, onClick = onClick)
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .aspectRatio(0.85f),
+        role = SkinRole.CONTAINER,
+        cornerRadius = 14.dp,
+        contentPadding = PaddingValues(10.dp),
+        onClick = if (item.isUnlocked) onClick else null
     ) {
-        Text(
-            text     = if (item.isUnlocked) item.figure.rarity.emoji else "❓",
-            fontSize = 30.sp
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text       = if (item.isUnlocked) item.figure.name else "???",
-            fontSize   = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color      = if (item.isUnlocked) AppColors.Reversa else AppColors.Eco,
-            maxLines   = 1
-        )
-        if (item.isUnlocked) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
             Text(
-                text     = "⭐".repeat(item.progress.starLevel),
-                fontSize = 9.sp
+                text     = if (item.isUnlocked) item.figure.rarity.emoji else "❓",
+                fontSize = 30.sp
             )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text       = if (item.isUnlocked) item.figure.name else "???",
+                fontSize   = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color      = if (item.isUnlocked) skinText() else skinMuted(),
+                maxLines   = 1
+            )
+            if (item.isUnlocked) {
+                Text(
+                    text     = "⭐".repeat(item.progress.starLevel),
+                    fontSize = 9.sp
+                )
+            }
         }
     }
 }

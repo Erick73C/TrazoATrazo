@@ -5,7 +5,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -31,10 +30,27 @@ import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.ui.background.BackgroundConfig
 import com.example.trazoatrazo.ui.background.SpecialParticleType
 import com.example.trazoatrazo.ui.theme.*
+import com.example.trazoatrazo.presentation.skins.SkinUiItem
+import com.example.trazoatrazo.presentation.skins.SkinsViewModel
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.SkinnedSurface
+import com.example.trazoatrazo.ui.skin.UiSkin
+
+
+private data class EffectData(
+    val emoji: String,
+    val title: String,
+    val id: String,
+    val enabled: Boolean,
+    val intensity: Float,
+    val onToggle: (Boolean) -> Unit,
+    val onSlider: (Float) -> Unit
+)
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(),
+    skinsViewModel: SkinsViewModel,
     onBack:    () -> Unit
 ) {
     val selectedTheme    by viewModel.selectedTheme.collectAsStateWithLifecycle()
@@ -46,6 +62,7 @@ fun SettingsScreen(
     val soundsEnabled by viewModel.soundsEnabled.collectAsStateWithLifecycle()
     val soundVolume by viewModel.soundVolume.collectAsStateWithLifecycle()
     val selectedSoundType by viewModel.selectedSoundType.collectAsStateWithLifecycle()
+    val skinItems by skinsViewModel.items.collectAsStateWithLifecycle()
 
     val screenAnim = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -75,6 +92,19 @@ fun SettingsScreen(
                     MinimalSectionHeader(title = "Temas", emoji = "🎨")
                     Spacer(Modifier.height(16.dp))
                     ThemeRow(selectedTheme = selectedTheme, onThemeSelect = viewModel::selectTheme)
+                }
+
+                // ── SECCIÓN SUPER TEMAS ──
+                item {
+                    MinimalSectionHeader(title = "Super Temas", emoji = "🎭")
+                    Text(
+                        text = "Se desbloquean subiendo de nivel y con logros.",
+                        fontSize = 11.sp,
+                        color = AppColors.Eco,
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    SkinRow(items = skinItems, onSkinSelect = skinsViewModel::selectSkin)
                 }
 
                 // ── SECCIÓN EFECTOS (REDISEÑO FINAL) ──
@@ -813,16 +843,76 @@ private fun SettingsHeader(onBack: () -> Unit) {
     }
 }
 
-private data class EffectData(
-    val emoji: String,
-    val title: String,
-    val id: String,
-    val enabled: Boolean,
-    val intensity: Float,
-    val onToggle: (Boolean) -> Unit,
-    val onSlider: (Float) -> Unit
-)
+@Composable
+private fun SkinRow(items: List<SkinUiItem>, onSkinSelect: (UiSkin) -> Unit) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp)
+    ) {
+        items(items, key = { it.skin.id }) { item ->
+            SkinCard(
+                modifier = Modifier.width(160.dp),
+                item = item,
+                onClick = { onSkinSelect(item.skin) }
+            )
+        }
+    }
+}
 
+@Composable
+private fun SkinCard(modifier: Modifier, item: SkinUiItem, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier = modifier
+            .height(170.dp)
+            .clip(shape)
+            .background(AppColors.Sombra)
+            .border(
+                2.5.dp,
+                if (item.isSelected) AppColors.Tecnica else Color.White.copy(alpha = 0.1f),
+                shape
+            )
+            .then(if (item.isUnlocked) Modifier.clickWithSound(onClick = onClick) else Modifier)
+            .padding(14.dp)
+    ) {
+        // Vista previa real del skin (atenuada si está bloqueado)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .alpha(if (item.isUnlocked) 1f else 0.4f),
+            contentAlignment = Alignment.Center
+        ) {
+            SkinnedSurface(
+                skin = item.skin,
+                role = SkinRole.FEATURED,
+                cornerRadius = 12.dp,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Text(if (item.isUnlocked) item.skin.emoji else "🔒", fontSize = 22.sp)
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Text(
+            item.skin.displayName,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = AppColors.Reversa
+        )
+        Text(
+            text = when {
+                !item.isUnlocked -> "🔒 ${item.unlockHint}"
+                item.isSelected  -> "En uso"
+                else             -> "Toca para usar"
+            },
+            fontSize = 10.sp,
+            color = AppColors.Eco,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 @Composable
 private fun ComingSoonCard() {
     Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppColors.Sombra.copy(alpha = 0.5f)).padding(20.dp)) {

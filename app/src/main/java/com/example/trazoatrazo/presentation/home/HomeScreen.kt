@@ -75,6 +75,14 @@ import com.example.trazoatrazo.ui.components.UpdateNotesDialog
 import com.example.trazoatrazo.utils.NotificationHelper
 import com.example.trazoatrazo.utils.UnlockUtils
 import java.util.Random
+import com.example.trazoatrazo.ui.skin.LocalUiSkin
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.UiSkin
+import com.example.trazoatrazo.ui.skin.skinDecoration
+import androidx.compose.ui.draw.clipToBounds
+import com.example.trazoatrazo.ui.skin.SkinAwareSurface
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
 
 // HomeScreen
 @Composable
@@ -512,6 +520,8 @@ private fun HomeMenu(
 ) {
     val appColors = LocalAppColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
+    // Con un Super Tema activo hace falta más aire: los personajes asoman por arriba
+    val hasSkin = LocalUiSkin.current != UiSkin.DEFAULT
     
     Box(
         modifier = Modifier
@@ -522,86 +532,102 @@ private fun HomeMenu(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = if (hasSkin) 32.dp else 10.dp,
+                    bottom = if (hasSkin) 60.dp else 80.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (hasSkin) 26.dp else 12.dp)
         ) {
             // Botón Llamativo: Mis Creaciones
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(100.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                appColors.maldicion.copy(alpha = (0.9f * (1f - transparency)).coerceIn(0f, 1f)),
-                                appColors.expansion.copy(alpha = (0.9f * (1f - transparency)).coerceIn(0f, 1f))
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(1000f, 1000f)
-                        )
-                    )
-                    .drawWithContent {
-                        drawContent()
-                        drawRoundRect(
-                            color = appColors.maldicion.copy(alpha = 0.6f),
-                            cornerRadius = CornerRadius(22.dp.toPx()),
-                            style = Stroke(2.dp.toPx())
-                        )
-                    }
-                    .clickable { onMyCreationsClick() }
-            ) {
-                // Decoración de fondo: Logo semi-transparente
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_recuerdos_logo_foreground),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(90.dp)
-                        .offset(x = 12.dp, y = 12.dp)
-                        .alpha(0.12f),
-                    tint = appColors.reversa
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            SkinAwareSurface(
+                modifier = Modifier.fillMaxWidth(),
+                role = SkinRole.FEATURED,
+                contentHeight = 100.dp,
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(0.dp),
+                onClick = onMyCreationsClick,
+                defaultLook = { mod, inner ->
                     Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(appColors.vacio.copy(alpha = 0.3f))
-                            .padding(2.dp)
-                            .background(appColors.vacio.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
-                            .padding(4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.icono_mis_creaciones_home),
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            text = "Mis Creaciones",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Black,
-                            color = appColors.reversa,
-                            letterSpacing = (-0.5).sp
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(appColors.reversaSuave.copy(alpha = 0.7f)))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Toca para ver tu galería personal",
-                                fontSize = 12.sp,
-                                color = appColors.reversaSuave.copy(alpha = 0.9f),
-                                fontWeight = FontWeight.Bold
+                        modifier = mod
+                            .height(100.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        appColors.maldicion.copy(alpha = (0.9f * (1f - transparency)).coerceIn(0f, 1f)),
+                                        appColors.expansion.copy(alpha = (0.9f * (1f - transparency)).coerceIn(0f, 1f))
+                                    ),
+                                    start = Offset(0f, 0f),
+                                    end = Offset(1000f, 1000f)
+                                )
                             )
+                            .drawWithContent {
+                                drawContent()
+                                drawRoundRect(
+                                    color = appColors.maldicion.copy(alpha = 0.6f),
+                                    cornerRadius = CornerRadius(22.dp.toPx()),
+                                    style = Stroke(2.dp.toPx())
+                                )
+                            }
+                            .clickable { onMyCreationsClick() }
+                    ) { inner() }
+                }
+            ) {
+                Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+                    // Decoración de fondo: Logo semi-transparente
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_recuerdos_logo_foreground),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(90.dp)
+                            .offset(x = 12.dp, y = 12.dp)
+                            .alpha(0.12f),
+                        tint = skinText(appColors.reversa)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(appColors.vacio.copy(alpha = 0.3f))
+                                .padding(2.dp)
+                                .background(appColors.vacio.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
+                                .padding(4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.icono_mis_creaciones_home),
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            Text(
+                                text = "Mis Creaciones",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Black,
+                                color = skinText(appColors.reversa),
+                                letterSpacing = (-0.5).sp
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(skinMuted(appColors.reversaSuave).copy(alpha = 0.7f)))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Toca para ver tu galería personal",
+                                    fontSize = 12.sp,
+                                    color = skinMuted(appColors.reversaSuave.copy(alpha = 0.9f)),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -686,6 +712,7 @@ private fun HomeMenu(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(100.dp)
+                    .skinDecoration(SkinRole.FEATURED)
                     .clip(RoundedCornerShape(22.dp))
                     .background(
                         Brush.linearGradient(
@@ -787,7 +814,6 @@ private fun MenuSmallButton(
         label = "button_scale"
     )
 
-    // Animación de flotación suave
     val infiniteTransition = rememberInfiniteTransition(label = "button_anim")
     val floatOffset by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -799,59 +825,61 @@ private fun MenuSmallButton(
         label = "floatOffset"
     )
 
-    Box(
-        modifier = modifier
-            .scale(scale)
-            .height(130.dp)
-            .alpha(buttonAlpha)
-            .clip(RoundedCornerShape(20.dp))
-            .background(appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
-            .drawWithContent {
-                drawContent()
-                
-                // Patrón de puntos sutil reactivo
-                val dotColor = effectiveAccent.copy(alpha = 0.08f)
-                val spacing = 12.dp.toPx()
-                repeat((size.width / spacing).toInt()) { x ->
-                    repeat((size.height / spacing).toInt()) { y ->
-                        drawCircle(dotColor, radius = 1.2.dp.toPx(), center = Offset(x * spacing + spacing/2, y * spacing + spacing/2))
-                    }
-                }
+    val handleClick: () -> Unit = {
+        if (enabled) onClick()
+        else android.widget.Toast.makeText(context, "🔒 Sección disponible próximamente", android.widget.Toast.LENGTH_SHORT).show()
+    }
 
-                // Borde con resplandor (glow) dinámico
-                drawRoundRect(
-                    color = effectiveAccent.copy(alpha = 0.45f),
-                    cornerRadius = CornerRadius(20.dp.toPx()),
-                    style = Stroke(width = 2.5.dp.toPx())
-                )
-                
-                // Borde extra interno para detalle
-                drawRoundRect(
-                    color = appColors.maldicion.copy(alpha = 0.15f),
-                    cornerRadius = CornerRadius(20.dp.toPx()),
-                    style = Stroke(width = 1.dp.toPx())
-                )
-            }
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {
-                    if (enabled) {
-                        onClick()
-                    } else {
-                        android.widget.Toast.makeText(context, "🔒 Sección disponible próximamente", android.widget.Toast.LENGTH_SHORT).show()
+    SkinAwareSurface(
+        modifier = modifier.alpha(buttonAlpha),
+        role = SkinRole.ACTION,
+        contentHeight = 130.dp,
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(12.dp),
+        onClick = handleClick,
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .scale(scale)
+                    .height(130.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0f, 1f)))
+                    .drawWithContent {
+                        drawContent()
+                        val dotColor = effectiveAccent.copy(alpha = 0.08f)
+                        val spacing = 12.dp.toPx()
+                        repeat((size.width / spacing).toInt()) { x ->
+                            repeat((size.height / spacing).toInt()) { y ->
+                                drawCircle(dotColor, radius = 1.2.dp.toPx(), center = Offset(x * spacing + spacing / 2, y * spacing + spacing / 2))
+                            }
+                        }
+                        drawRoundRect(
+                            color = effectiveAccent.copy(alpha = 0.45f),
+                            cornerRadius = CornerRadius(20.dp.toPx()),
+                            style = Stroke(width = 2.5.dp.toPx())
+                        )
+                        drawRoundRect(
+                            color = appColors.maldicion.copy(alpha = 0.15f),
+                            cornerRadius = CornerRadius(20.dp.toPx()),
+                            style = Stroke(width = 1.dp.toPx())
+                        )
                     }
-                }
-            )
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        isPressed = event.type == PointerEventType.Press
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = handleClick
+                    )
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                isPressed = event.type == PointerEventType.Press
+                            }
+                        }
                     }
-                }
-            }
-            .padding(12.dp)
+                    .padding(12.dp)
+            ) { inner() }
+        }
     ) {
         // Decoración de fondo
         Box(
@@ -864,7 +892,6 @@ private fun MenuSmallButton(
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // Icono ajustado a 48.dp
             Box(
                 modifier = Modifier
                     .offset(y = floatOffset.dp)
@@ -891,19 +918,19 @@ private fun MenuSmallButton(
                     modifier = Modifier.fillMaxSize().padding(6.dp).clip(RoundedCornerShape(8.dp))
                 )
             }
-            
+
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Black,
-                    color = appColors.reversa,
+                    color = skinText(appColors.reversa),
                     letterSpacing = (-0.3).sp
                 )
                 Text(
                     text = subtitle,
                     fontSize = 10.sp,
-                    color = appColors.reversaSuave.copy(alpha = 0.75f),
+                    color = skinMuted(appColors.reversaSuave.copy(alpha = 0.75f)),
                     lineHeight = 13.sp,
                     maxLines = 2,
                     fontWeight = FontWeight.Bold
@@ -937,7 +964,7 @@ private fun MenuSmallButton(
             }
         }
 
-        // Flecha / Candado abajo derecha
+        // Flecha / Candado abajo a la derecha
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)

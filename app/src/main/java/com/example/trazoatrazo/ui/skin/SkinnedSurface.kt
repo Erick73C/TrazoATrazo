@@ -60,11 +60,7 @@ fun SkinnedSurface(
         label = "pressScale"
     )
 
-    val outerPadding = if (role == SkinRole.CONTAINER && skin != UiSkin.DEFAULT) {
-        PaddingValues(top = 8.dp)
-    } else {
-        skin.outerMargins
-    }
+    val outerPadding = skinOuterPadding(skin, role)
 
     Box(
         modifier = modifier
@@ -467,3 +463,8 @@ private fun DrawScope.drawHeartShape(path: Path, center: Offset, size: Float, co
 
     drawPath(path, color = color)
 }
+
+/** Márgenes exteriores que reserva [SkinnedSurface] para que el personaje quepa. */
+fun skinOuterPadding(skin: UiSkin, role: SkinRole): PaddingValues =
+    if (role == SkinRole.CONTAINER && skin != UiSkin.DEFAULT) PaddingValues(top = 8.dp)
+    else skin.outerMargins

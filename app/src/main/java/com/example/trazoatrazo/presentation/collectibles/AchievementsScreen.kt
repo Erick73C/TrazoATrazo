@@ -30,6 +30,12 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.SkinnedSurface
+import com.example.trazoatrazo.ui.skin.skinAccent
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.skinTrack
 
 /** Logros + nivel de coleccionista. Sin lógica propia: todo viene de [AchievementsViewModel]. */
 @Composable
@@ -81,115 +87,112 @@ fun AchievementsScreen(
                 // ── Tarjeta de nivel ─────────────────────────────────────────
                 item {
                     val c = state.collector
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(AppColors.Sombra)
-                            .padding(16.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.level.emoji, fontSize = 32.sp)
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    "Nivel ${c.level.level} · ${c.level.title}",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = AppColors.Reversa
-                                )
-                                Text("${c.xp} XP", fontSize = 11.sp, color = AppColors.Eco)
+                    SkinnedSurface(modifier = Modifier.fillMaxWidth(), role = SkinRole.FEATURED) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(c.level.emoji, fontSize = 32.sp)
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        "Nivel ${c.level.level} · ${c.level.title}",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = skinText()
+                                    )
+                                    Text("${c.xp} XP", fontSize = 11.sp, color = skinMuted())
+                                }
                             }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        LinearProgressIndicator(
-                            progress = { c.progressFraction },
-                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                            color = AppColors.Tecnica,
-                            trackColor = AppColors.Vacio
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        val next = c.nextLevel
-                        Text(
-                            text = if (next != null)
-                                "${c.xpIntoLevel}/${c.xpToNext} XP para ${next.emoji} ${next.title}" +
-                                        rewardLabel(next.reward).let { if (it.isEmpty()) "" else "\nPremio: $it" }
-                            else "¡Nivel máximo alcanzado!",
-                            fontSize = 11.sp,
-                            color = AppColors.ReversaSuave
-                        )
-
-                        c.claimableLevels.firstOrNull()?.let { lvl ->
-                            Spacer(Modifier.height(10.dp))
-                            ClaimButton(
-                                text = "🎁 Reclamar nivel ${lvl.level} · ${rewardLabel(lvl.reward).ifEmpty { lvl.title }}",
-                                onClick = { viewModel.claimLevel(lvl.level) }
+                            Spacer(Modifier.height(12.dp))
+                            LinearProgressIndicator(
+                                progress = { c.progressFraction },
+                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                color = skinAccent(),
+                                trackColor = skinTrack(AppColors.Vacio)
                             )
+                            Spacer(Modifier.height(6.dp))
+                            val next = c.nextLevel
+                            Text(
+                                text = if (next != null)
+                                    "${c.xpIntoLevel}/${c.xpToNext} XP para ${next.emoji} ${next.title}" +
+                                            rewardLabel(next.reward).let { if (it.isEmpty()) "" else "\nPremio: $it" }
+                                else "¡Nivel máximo alcanzado!",
+                                fontSize = 11.sp,
+                                color = skinMuted(AppColors.ReversaSuave)
+                            )
+                            c.claimableLevels.firstOrNull()?.let { lvl ->
+                                Spacer(Modifier.height(10.dp))
+                                ClaimButton(
+                                    text = "🎁 Reclamar nivel ${lvl.level} · ${rewardLabel(lvl.reward).ifEmpty { lvl.title }}",
+                                    onClick = { viewModel.claimLevel(lvl.level) }
+                                )
+                            }
                         }
                     }
                 }
 
                 // Logros
-
                 items(state.achievements, key = { it.definition.id }) { item ->
                     val def = item.definition
 
-                    // Pulso suave solo para los reclamables: llama la atención sin saturar
                     val pulse by rememberInfiniteTransition(label = "claimPulse").animateFloat(
                         initialValue = 0.35f, targetValue = 1f, label = "pulseAlpha",
                         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse)
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .alpha(if (item.isClaimed) 0.6f else 1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(AppColors.Sombra)
-                            .then(
-                                if (item.isClaimable)
-                                    Modifier.border(2.dp, Color(0xFFFFC857).copy(alpha = pulse), RoundedCornerShape(14.dp))
-                                else Modifier
-                            )
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    SkinnedSurface(
+                        modifier = Modifier.fillMaxWidth().alpha(if (item.isClaimed) 0.6f else 1f),
+                        role = SkinRole.CONTAINER,
+                        cornerRadius = 14.dp,
+                        contentPadding = PaddingValues(8.dp)
                     ) {
-                        Text(if (item.status == AchievementStatus.LOCKED) "🔒" else def.emoji, fontSize = 26.sp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(def.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Reversa)
-                            Text(def.description, fontSize = 11.sp, color = AppColors.Eco)
-                            if (item.status == AchievementStatus.LOCKED) {
-                                Spacer(Modifier.height(6.dp))
-                                LinearProgressIndicator(
-                                    progress = { item.progressFraction },
-                                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
-                                    color = AppColors.Tecnica,
-                                    trackColor = AppColors.Vacio
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (item.isClaimable)
+                                        Modifier.border(2.dp, Color(0xFFFFC857).copy(alpha = pulse), RoundedCornerShape(10.dp))
+                                    else Modifier
                                 )
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(if (item.status == AchievementStatus.LOCKED) "🔒" else def.emoji, fontSize = 26.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(def.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = skinText())
+                                Text(def.description, fontSize = 11.sp, color = skinMuted())
+                                if (item.status == AchievementStatus.LOCKED) {
+                                    Spacer(Modifier.height(6.dp))
+                                    LinearProgressIndicator(
+                                        progress = { item.progressFraction },
+                                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                                        color = skinAccent(),
+                                        trackColor = skinTrack(AppColors.Vacio)
+                                    )
+                                }
+                                Text(
+                                    text = "Premio: ${rewardLabel(def.reward)}",
+                                    fontSize = 10.sp,
+                                    color = skinMuted(AppColors.ReversaSuave),
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                                if (item.isClaimable) {
+                                    Spacer(Modifier.height(8.dp))
+                                    ClaimButton(text = "🎁 ¡Reclamar!", onClick = { viewModel.claimAchievement(def.id) })
+                                }
                             }
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Premio: ${rewardLabel(def.reward)}",
-                                fontSize = 10.sp,
-                                color = AppColors.ReversaSuave,
-                                modifier = Modifier.padding(top = 4.dp)
+                                text = when (item.status) {
+                                    AchievementStatus.CLAIMED   -> "✅"
+                                    AchievementStatus.CLAIMABLE -> "✨"
+                                    AchievementStatus.LOCKED    -> "${item.shownCurrent}/${def.target}"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = skinAccent()
                             )
-                            if (item.isClaimable) {
-                                Spacer(Modifier.height(8.dp))
-                                ClaimButton(text = "🎁 ¡Reclamar!", onClick = { viewModel.claimAchievement(def.id) })
-                            }
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = when (item.status) {
-                                AchievementStatus.CLAIMED   -> "✅"
-                                AchievementStatus.CLAIMABLE -> "✨"
-                                AchievementStatus.LOCKED    -> "${item.shownCurrent}/${def.target}"
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AppColors.Tecnica
-                        )
                     }
                 }
             }

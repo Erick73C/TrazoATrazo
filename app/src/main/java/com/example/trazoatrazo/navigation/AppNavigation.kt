@@ -10,9 +10,6 @@ import com.example.trazoatrazo.drawings.animals.AxoloteScreen
 import com.example.trazoatrazo.drawings.spring.MariquitaScreen
 import com.example.trazoatrazo.drawings.spring.ButterflyScreen
 import com.example.trazoatrazo.drawings.spring.CherryTreeScreen
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,10 +17,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,7 +29,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.trazoatrazo.data.local.repository.PixelArtRepository
 import com.example.trazoatrazo.domain.data.CoinRewardNotifier
 import com.example.trazoatrazo.drawings.animals.CatBlackScreen
 import com.example.trazoatrazo.drawings.animals.TurtleScreen
@@ -59,7 +53,6 @@ import com.example.trazoatrazo.presentation.pixeleditor.PixelArtViewModel
 import com.example.trazoatrazo.presentation.settings.SettingsScreen
 import com.example.trazoatrazo.presentation.settings.SettingsViewModel
 import com.example.trazoatrazo.presentation.usage.AppUsageViewModel
-import com.example.trazoatrazo.ui.theme.AppColors
 import com.example.trazoatrazo.ui.theme.LocalAppColors
 import com.example.trazoatrazo.ui.background.LocalBackgroundConfig
 import com.example.trazoatrazo.ui.components.LockedCapsuleOverlay
@@ -84,6 +77,8 @@ import com.example.trazoatrazo.presentation.collectibles.BoxViewModel
 import com.example.trazoatrazo.presentation.collectibles.ShopScreen
 import com.example.trazoatrazo.presentation.notes.UpdateNotesHistoryScreen
 import com.example.trazoatrazo.ui.components.FigureGrantedDialog
+import com.example.trazoatrazo.presentation.skins.SkinsViewModel
+import com.example.trazoatrazo.ui.skin.LocalUiSkin
 
 @Composable
 fun AppNavigation(
@@ -101,6 +96,8 @@ fun AppNavigation(
     val collectionViewModel: CollectionViewModel = viewModel()
     val achievementsViewModel: AchievementsViewModel = viewModel()
     val achievementsState by achievementsViewModel.uiState.collectAsStateWithLifecycle()
+    val skinsViewModel: SkinsViewModel = viewModel()
+    val selectedSkin by skinsViewModel.selectedSkin.collectAsStateWithLifecycle()
 
     val figureGranted by collectionViewModel.figureGranted.collectAsState()
     figureGranted?.let { event ->
@@ -124,7 +121,8 @@ fun AppNavigation(
         LocalAppColors provides themeColorSchemeFor(selectedTheme),
         LocalBackgroundConfig provides backgroundConfig,
         LocalAppFont provides selectedFont,
-        LocalMessageStyle provides selectedMessageStyle
+        LocalMessageStyle provides selectedMessageStyle,
+        LocalUiSkin provides selectedSkin
     ) {
         MaterialTheme(
             typography = typographyFor(selectedFont)
@@ -323,6 +321,7 @@ fun AppNavigation(
                     composable(Routes.SETTINGS) {
                         SettingsScreen(
                             viewModel = settingsViewModel,
+                            skinsViewModel = skinsViewModel,
                             onBack = { navController.popBackStack() }
                         )
                     }

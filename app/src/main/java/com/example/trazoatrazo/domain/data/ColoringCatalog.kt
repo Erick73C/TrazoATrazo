@@ -2780,18 +2780,301 @@ private val RamoTulipanes= ColoringDrawing(
     gridHeight   = 30
 )
 
+//33 Ramo de girasoles
+private val ramoGirasolesPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF1A1A1A),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFFEF070),
+            label = "Amarillo dorado"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFFFEE96),
+            label = "Amarillo claro"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFF9E6440),
+            label = "Marrón centros"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFFC4F89A),
+            label = "Verde claro"
+        ),
+        ColoringPaletteColor(
+            number = 6,
+            color = Color(0xFF86DB6F),
+            label = "Verde oscuro"
+        )
+    )
+)
+
+private val ramoGirasolesGrid = listOf(
+    "00000000000110100000000000",
+    "00000000011221211000000000",
+    "00000000122222222101110000",
+    "00000001222144122216510000",
+    "00011101221444412216610000",
+    "00015613121444412221100000",
+    "00016113121444412112211000",
+    "00011222212144121222222100",
+    "00122211221211212211122210",
+    "01222144122122122144412221",
+    "01221444412211221444441221",
+    "12221444412221121444441210",
+    "01221444412221222144412221",
+    "01222144122216122211122210",
+    "00122211222166612222222100",
+    "00011332221111111112211000",
+    "00001111113333333331110000",
+    "00000133333333333333100000",
+    "00000133333333333333100000",
+    "00000013333333333331000000",
+    "00000001333333333310000000",
+    "00000000111133111100000000",
+    "00000001555511555510000000",
+    "00000001551155115510000000",
+    "00000001555555555510000000",
+    "00000000115511551100000000",
+    "00000000155133155100000000",
+    "00000000015133151000000000",
+    "00000000001333310000000000",
+    "00000000000111100000000000",
+    "00000000000000000000000000"
+)
+
+private val Ramogirasoles= ColoringDrawing(
+    id           = "RamoGirasoles",
+    title        = "Ramo de giralos",
+    category     = ColoringCategory.FLOWERS,
+    thumbnailEmoji = "🌻",
+    palette      = ramoGirasolesPalette,
+    regions      = regionsFromGrid(ramoGirasolesGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 26,
+    gridHeight   = 31
+)
+
+//34 Personake yuyutsu
+
+private val personajeYPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(number = 1, color = Color(0xFF000000), label = "Negro contorno"),
+        ColoringPaletteColor(number = 2, color = Color(0xFFD6CBE8), label = "Lila claro"),
+        ColoringPaletteColor(number = 3, color = Color(0xFF512A91), label = "Morado vestimenta"),
+        ColoringPaletteColor(number = 4, color = Color(0xFF68686F), label = "Gris detalles"),
+        ColoringPaletteColor(number = 5, color = Color(0xFFF0C9AA), label = "Color piel"),
+        ColoringPaletteColor(number = 6, color = Color(0xFFE9A6A8), label = "Rosa detalles")
+    )
+)
+
+private val personajeYGrid = listOf(
+    "00000000001000000000",
+    "00000110010100100000",
+    "00001241010101010000",
+    "00001200100010010000",
+    "20101220002000221000",
+    "24101400002222210222",
+    "01010200000000001000",
+    "01000000000000001100",
+    "00100220005000000001",
+    "01000220000000000100",
+    "10000220000000005001",
+    "01353555555555535310",
+    "13353005305355353331",
+    "01335335335335353310",
+    "01441111111111114410",
+    "01441111111111114410",
+    "01544111444441144510",
+    "01541111111111114510",
+    "00111111155511111100",
+    "00012555555555551000",
+    "00001333313333310000",
+    "00000111311131100000",
+    "00001333313333310000",
+    "00001333313333310000",
+    "00013133313333131000",
+    "00013133313333131000",
+    "00013133313333131000",
+    "00012133313333121000",
+    "22041111111111114222",
+    "20001111111111110020",
+    "20022113331333100020",
+    "00000041310131000000",
+    "00000041310131000000",
+    "00000241310131000000",
+    "00000220100010000000"
+)
+
+
+private val PersonajeDeYuyutsu= ColoringDrawing(
+    id           = "Yuyutsu",
+    title        = "Saturo Gojo",
+    category     = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "🌲",
+    palette      = personajeYPalette,
+    regions      = regionsFromGrid(personajeYGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 20,
+    gridHeight   = 35
+)
+
+//35 Arbol de navidad
+private val arbolNavidadPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(number = 1, color = Color(0xFF313930), label = "Negro contorno"),
+        ColoringPaletteColor(number = 2, color = Color(0xFF127619), label = "Verde oscuro sombras"),
+        ColoringPaletteColor(number = 3, color = Color(0xFF4CDB55), label = "Verde árbol"),
+        ColoringPaletteColor(number = 4, color = Color(0xFFE2B65A), label = "Amarillo y naranja"),
+        ColoringPaletteColor(number = 5, color = Color(0xFFD3166F), label = "Rojo y rosa adornos"),
+        ColoringPaletteColor(number = 6, color = Color(0xFF1DA1CD), label = "Azul adornos"),
+        ColoringPaletteColor(number = 7, color = Color(0xFF604C2F), label = "Marrón tronco"),
+        ColoringPaletteColor(number = 8, color = Color(0xFFE6F4EC), label = "Blanco detalles"),
+        ColoringPaletteColor(number = 9, color = Color(0xFF9BE3E6), label = "Azul celeste fondo")
+    )
+)
+
+
+private val arbolNavidadGrid = listOf(
+    "99999999999911999999999999",
+    "99999999999911999999999999",
+    "99999999999144199999999999",
+    "99999999911144111999999999",
+    "99999999144411444199999999",
+    "99999999914411441999999999",
+    "99999999991444419999999999",
+    "99999999991444419999999999",
+    "99999999914711741999999999",
+    "99999999917133171999999999",
+    "99999999111333311199999999",
+    "99999999133333333199999999",
+    "99999911333373333311999999",
+    "99999112333573333321199999",
+    "99999122233733333222199999",
+    "99999913233333343231999999",
+    "99999913333333333331999999",
+    "99999133853333333333199999",
+    "99991233553333333863219999",
+    "99912333333333333663321999",
+    "99912223333334333332221999",
+    "99991333333334333333319999",
+    "99991333113333331133319999",
+    "99913331811333318113331999",
+    "99123331111333311113332199",
+    "91233333113333331133333219",
+    "91222333333333333338522219",
+    "99113863331333313335531199",
+    "99123663333111133333332199",
+    "91223333333333333333332219",
+    "12223333333333338533332221",
+    "12222333384333335533322221",
+    "12222222244222222222222221",
+    "91222222222222222222222219",
+    "99111111112222221111111199",
+    "99999999911111111999999999",
+    "99999999917777771999999999",
+    "99999999911111111999999999"
+)
+
+private val ArbolDeNavidad= ColoringDrawing(
+    id           = "arbolnavidad",
+    title        = "Arbol de Navidad :)",
+    category     = ColoringCategory.NATURE,
+    thumbnailEmoji = "💜",
+    palette      = arbolNavidadPalette,
+    regions      = regionsFromGrid(arbolNavidadGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 26,
+    gridHeight   = 38
+)
+
+//36 PUKA
+private val pukaPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF222222),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFC81020),
+            label = "Rojo corazones y detalles"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFFF3EAE8),
+            label = "Rosa piel"
+        )
+    )
+)
+
+private val pukaGrid = listOf(
+    "000000000000000000000000000000000000000",
+    "000000000000000002202200000000000000000",
+    "000000000000000022222220000000000000000",
+    "001100000000000022222220000000000000000",
+    "111110000000000002222200000000000000000",
+    "111110001111110000222000000000000000000",
+    "111111111111111100020000111111111000000",
+    "111112111111111110000011111111111111110",
+    "111122221111111111000131111111111111110",
+    "011111221111111333101333111111111111111",
+    "001111111111113333311333311111111111111",
+    "001111111111111113313333331111112111110",
+    "001111111111100011313333331111122211110",
+    "001111111111100001313333333111112111100",
+    "001111111111100101313331113111111111100",
+    "001111111111110001313313333311111111100",
+    "000111111111311113313333333311111111000",
+    "000011111111333333313333333311111111000",
+    "000001111111333333111133333331111100000",
+    "000000111111111111100111111111111100000",
+    "000000001111111100000000122211222211000",
+    "000000001111111100000000122211222211000",
+    "000000001111111100000000122221111110000",
+    "000000001111111100000000122222222210000",
+    "000000000112211000000000122222222111000",
+    "000000000012210000000000122222111111000",
+    "000000000012210000000000122211000000000",
+    "000000000011110000000000111110000000000",
+    "000000000001110000000000001110000000000",
+    "000000000001110000000000001110000000000"
+)
+
+private val Puka= ColoringDrawing(
+    id           = "puka",
+    title        = "Puka",
+    category     = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "❤️",
+    palette      = pukaPalette,
+    regions      = regionsFromGrid(pukaGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 39,
+    gridHeight   = 30
+)
 
 // ── Catálogo completo ───────────────────────────────────────────────────────
 val coloringCatalog: List<ColoringDrawing> = listOf(
 
     florSimple,
     ramenBowl,
+    ArbolDeNavidad,
     princesaysapo,
     RamoTulipanes,
+    Ramogirasoles,
     cuteFox,
     FlorYMariquitas,
     magicFrog,
     yoshi,
+    PersonajeDeYuyutsu,
     PrincesaJazmin,
     christmasTree,
     catberri,
@@ -2803,6 +3086,7 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     tntBlock,
     steck,
     spiderman,
+    Puka,
     batman,
     lasirenita,
     princesaysapo2,
