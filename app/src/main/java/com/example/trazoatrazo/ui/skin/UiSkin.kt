@@ -55,9 +55,9 @@ enum class UiSkin(
         id = "frog",
         displayName = "Frog",
         emoji = "🐸",
-        bodyColor = Color(0xFF058B43),       // Verde rana vivo
+        bodyColor = Color(0xFF058B43),
         contentColor = Color.White,
-        detailPrimary = Color(0xFFEE6C4D),   // Barra inferior terracota/naranja
+        detailPrimary = Color(0xFFEE6C4D),
         detailSecondary = Color(0xFF86EFAC),
         strokeColor = Color(0xFF02411E),
         outerMargins = PaddingValues(top = 18.dp, bottom = 8.dp)

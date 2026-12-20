@@ -3061,6 +3061,214 @@ private val Puka= ColoringDrawing(
     gridHeight   = 30
 )
 
+//37
+
+private val satoroPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(number = 1, color = Color(0xFF171717), label = "Negro contorno"),
+        ColoringPaletteColor(number = 2, color = Color(0xFF3157C8), label = "Azul principal"),
+        ColoringPaletteColor(number = 3, color = Color(0xFFE9B9A9), label = "Piel"),
+        ColoringPaletteColor(number = 4, color = Color(0xFF824331), label = "Marrón"),
+        ColoringPaletteColor(number = 5, color = Color(0xFFE52C35), label = "Rojo intenso"),
+        ColoringPaletteColor(number = 6, color = Color(0xFF243D91), label = "Azul oscuro"),
+        ColoringPaletteColor(number = 7, color = Color(0xFFFFE6C7), label = "Crema claro"),
+        ColoringPaletteColor(number = 8, color = Color(0xFFEFA9B4), label = "Rosa"),
+        ColoringPaletteColor(number = 9, color = Color(0xFF77732A), label = "Verde oliva"),
+        ColoringPaletteColor(number = 10, color = Color(0xFFC49B42), label = "Dorado"),
+        ColoringPaletteColor(number = 11, color = Color(0xFFD68B91), label = "Rosa oscuro"),
+        ColoringPaletteColor(number = 12, color = Color(0xFFB66B70), label = "Rosa rojizo"),
+        ColoringPaletteColor(number = 13, color = Color(0xFFB9DCD3), label = "Verde muy claro")
+    )
+)
+
+private val satoroGrid = listOf(
+    "0000000100010000000",
+    "0000001311112100000",
+    "0000011123332111000",
+    "0001113333333331110",
+    "0011333333333333331",
+    "0001233333333333210",
+    "0013333333333333331",
+    "1133333333333333331",
+    "0133333333333333310",
+    "1132337777777773311",
+    "0112777777777772110",
+    "0111777777777771110",
+    "0131719977779971710",
+    "0131713977773971710",
+    "0013710077777003710",
+    "0001188777777881000",
+    "0000144554455441000",
+    "0000144445444444100",
+    "0000115544554411000",
+    "0000162222221012100",
+    "0001161226666616100",
+    "0001161222222266100",
+    "0001164226666664100",
+    "0001167222222267100",
+    "0000111111111111000",
+    "0000016661666110000",
+    "0000016620066210000",
+    "0000001620162100000",
+    "0000001450145100000",
+    "0000001110111000000"
+)
+
+private val Satoro= ColoringDrawing(
+    id           = "satoro",
+    title        = "Satoro",
+    category     = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "👹",
+    palette      = satoroPalette,
+    regions      = regionsFromGrid(satoroGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 19,
+    gridHeight   = 30
+)
+
+//38 Recuadro figuras
+
+private val miniFigurasPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(number = 1, color = Color(0xFF171717), label = "Negro contorno"),
+        ColoringPaletteColor(number = 2, color = Color(0xFF8A4B24), label = "Marrón"),
+        ColoringPaletteColor(number = 3, color = Color(0xFFD99A5B), label = "Marrón claro"),
+        ColoringPaletteColor(number = 4, color = Color(0xFFEC78A8), label = "Rosa"),
+        ColoringPaletteColor(number = 5, color = Color(0xFFE53935), label = "Rojo"),
+        ColoringPaletteColor(number = 6, color = Color(0xFFFFC928), label = "Amarillo"),
+        ColoringPaletteColor(number = 7, color = Color(0xFF36A852), label = "Verde"),
+        ColoringPaletteColor(number = 8, color = Color(0xFF32A9E0), label = "Azul"),
+        ColoringPaletteColor(number = 9, color = Color(0xFF7652B8), label = "Morado")
+    )
+)
+
+private val miniFigurasGrid = listOf(
+    "000111111000001111001100001111111100",
+    "001122221100012221122210012222222210",
+    "011222222110122222222221123333333321",
+    "112222222211122222222221123000000321",
+    "122233322221122222222221120000000021",
+    "122233322221012221122210120000000021",
+    "122233322221001221122100120000000021",
+    "122222222221000122221000120000000021",
+    "112222222211001122221100120000000021",
+    "011222222110011220022110120000000021",
+    "001111111100001100001100012000000210",
+    "000000000000000000000000001111111100",
+    "000006000000000088000000001111110000",
+    "000666600000000888800000011400411100",
+    "006666660000008888880000114400044111",
+    "066666666000088888888000144000004441",
+    "006666660000088888888000144000004441",
+    "000666600000008888880000114000004411",
+    "000777000000000888800000014404044410",
+    "007777700000000088000000001444444100",
+    "007070700000000008000000000144441000",
+    "007777700000000000000000000014410000",
+    "000770000000000000000000000000000000",
+    "000000000000000000000000000000000000"
+)
+
+private val MiniFiguras= ColoringDrawing(
+    id           = "Mini_figuras",
+    title        = "Mini figuras ",
+    category     = ColoringCategory.OBJECTS,
+    thumbnailEmoji = "👀",
+    palette      = miniFigurasPalette,
+    regions      = regionsFromGrid(miniFigurasGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 36,
+    gridHeight   = 24
+)
+
+//39 Deadpool
+
+private val deadpoolPalette = ColoringPalette(
+    colors = listOf(
+        ColoringPaletteColor(
+            number = 1,
+            color = Color(0xFF3C3635),
+            label = "Negro contorno"
+        ),
+        ColoringPaletteColor(
+            number = 2,
+            color = Color(0xFFFB2222),
+            label = "Rojo traje"
+        ),
+        ColoringPaletteColor(
+            number = 3,
+            color = Color(0xFF6F6C6D),
+            label = "Gris oscuro"
+        ),
+        ColoringPaletteColor(
+            number = 4,
+            color = Color(0xFF9E9998),
+            label = "Gris claro"
+        ),
+        ColoringPaletteColor(
+            number = 5,
+            color = Color(0xFF6B221F),
+            label = "Marrón empuñadura"
+        )
+    )
+)
+
+private val deadpoolGrid = listOf(
+    "00000000005555550000000",
+    "00000000552222225500000",
+    "00000005222222222250000",
+    "00000012222222222221000",
+    "00000012222222222225000",
+    "00000122222222222222100",
+    "00000122222222222222100",
+    "00000122222222222222100",
+    "00000122222344222224100",
+    "00000122223334442244100",
+    "11000012223300442244100",
+    "13100012223300042241000",
+    "01310001222333442241000",
+    "00131000122233422221000",
+    "00013101312222222210000",
+    "00001113331122222100000",
+    "00000133333311111210000",
+    "00000133331322222231000",
+    "00001313331322222231000",
+    "00001233313112222211000",
+    "00013223133332222231100",
+    "00013322113332222231100",
+    "00012331001332222231100",
+    "00122210001132211131310",
+    "00122210001313102011210",
+    "00133310013333102011210",
+    "00122221013322211131310",
+    "00122221133222222231221",
+    "00122212132222121231121",
+    "00012211122222112221121",
+    "00001111222222122221111",
+    "00000012222221122221000",
+    "00000012121221122121000",
+    "00000012112210122111000",
+    "00000122222100122221000",
+    "00000133333100133331000",
+    "00000133331000133331000",
+    "00001333331000133332100",
+    "00001222310000013322210",
+    "00001222210000001111110",
+    "00001111110000000000000"
+)
+
+private val Deadpool= ColoringDrawing(
+    id           = "deadpool",
+    title        = "Deadpool",
+    category     = ColoringCategory.CHARACTERS,
+    thumbnailEmoji = "🔴",
+    palette      = deadpoolPalette,
+    regions      = regionsFromGrid(deadpoolGrid),
+    renderMode   = ColoringRenderMode.PIXEL_GRID,
+    gridWidth    = 23,
+    gridHeight   = 41
+)
+
 // ── Catálogo completo ───────────────────────────────────────────────────────
 val coloringCatalog: List<ColoringDrawing> = listOf(
 
@@ -3068,6 +3276,7 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     ramenBowl,
     ArbolDeNavidad,
     princesaysapo,
+    Satoro,
     RamoTulipanes,
     Ramogirasoles,
     cuteFox,
@@ -3080,11 +3289,13 @@ val coloringCatalog: List<ColoringDrawing> = listOf(
     catberri,
     creeperFace,
     zombiMinecraft,
+    Deadpool,
     cuteCat,
     SailorMoon,
     WallE,
     tntBlock,
     steck,
+    MiniFiguras,
     spiderman,
     Puka,
     batman,

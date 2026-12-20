@@ -3,6 +3,7 @@ package com.example.trazoatrazo.ui.skin
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -25,6 +26,7 @@ fun SkinAwareSurface(
     role: SkinRole = SkinRole.FEATURED,
     contentHeight: Dp? = null,
     cornerRadius: Dp = 16.dp,
+    contentMinHeight: Dp? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     defaultLook: @Composable (modifier: Modifier, content: @Composable BoxScope.() -> Unit) -> Unit,
@@ -35,9 +37,12 @@ fun SkinAwareSurface(
         defaultLook(modifier, content)
     } else {
         val outer = skinOuterPadding(skin, role)
-        val heightModifier = if (contentHeight != null) {
-            Modifier.height(contentHeight + outer.calculateTopPadding() + outer.calculateBottomPadding())
-        } else Modifier
+        val margins = outer.calculateTopPadding() + outer.calculateBottomPadding()
+        val heightModifier = when {
+            contentHeight != null    -> Modifier.height(contentHeight + margins)
+            contentMinHeight != null -> Modifier.heightIn(min = contentMinHeight + margins)
+            else                     -> Modifier
+        }
         SkinnedSurface(
             modifier = modifier.then(heightModifier),
             role = role,

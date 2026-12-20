@@ -83,6 +83,8 @@ import androidx.compose.ui.draw.clipToBounds
 import com.example.trazoatrazo.ui.skin.SkinAwareSurface
 import com.example.trazoatrazo.ui.skin.skinMuted
 import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.LocalUiSkin
+import com.example.trazoatrazo.ui.skin.skinAccent
 
 // HomeScreen
 @Composable
@@ -1009,23 +1011,34 @@ private fun WelcomeSection(
         label = "envelopeRot"
     )
 
-    Box(
+    SkinAwareSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 110.dp)
-            .graphicsLayer { alpha = animValueProvider() } // Fix: Transparency only affects background alpha
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0.35f, 1f)),
-                        appColors.dominio.copy(alpha = (1f - transparency).coerceIn(0.45f, 1f))
+            .graphicsLayer { alpha = animValueProvider() }
+            .padding(horizontal = 16.dp),
+        role = SkinRole.FEATURED,
+        contentMinHeight = 110.dp,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(0.dp),
+        onClick = onMessageTap,
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .heightIn(min = 110.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                appColors.sombra.copy(alpha = (1f - transparency).coerceIn(0.35f, 1f)),
+                                appColors.dominio.copy(alpha = (1f - transparency).coerceIn(0.45f, 1f))
+                            )
+                        )
                     )
-                )
-            )
-            .clickable(onClick = onMessageTap)
+                    .clickable(onClick = onMessageTap)
+            ) { inner() }
+        }
     ) {
+        if (LocalUiSkin.current == UiSkin.DEFAULT) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val random = Random(123)
             repeat(30) {
@@ -1036,6 +1049,7 @@ private fun WelcomeSection(
                 )
             }
         }
+            }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1043,12 +1057,12 @@ private fun WelcomeSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(appColors.maldicion))
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(skinAccent(appColors.maldicion)))
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = "MENSAJE DEL DÍA",
                         fontSize = 10.sp,
-                        color = appColors.reversa.copy(alpha = 0.7f),
+                        color = skinText(appColors.reversa).copy(alpha = 0.7f),
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
                     )
@@ -1061,7 +1075,7 @@ private fun WelcomeSection(
 
                 Text(
                     text = message,
-                    color = appColors.reversa,
+                    color = skinText(appColors.reversa),
                     fontSize = textSize,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 6,
@@ -1072,7 +1086,7 @@ private fun WelcomeSection(
                 Text(
                     text = "Toca para cambiar →",
                     fontSize = 10.sp,
-                    color = appColors.reversa.copy(alpha = 0.5f)
+                    color = skinText(appColors.reversa).copy(alpha = 0.5f)
                 )
             }
 
