@@ -69,6 +69,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.trazoatrazo.audio.soundClick
 import androidx.compose.ui.window.Dialog
+import com.example.trazoatrazo.ui.skin.SkinAwareSurface
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinAccent
+import com.example.trazoatrazo.ui.skin.skinTrack
 
 // ── Paleta interna de la pantalla (independiente del tema de la app) ──────────
 private val UncoloredFill   = Color(0xFFF2F2F2)
@@ -456,36 +462,48 @@ fun ColoringEditorScreen(
             }
             if (showResetConfirm) {
                 Dialog(onDismissRequest = { showResetConfirm = false }) {
-                    Column(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(AppColors.Sombra)
-                            .padding(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    SkinAwareSurface(
+                        role = SkinRole.CONTAINER,
+                        cornerRadius = 20.dp,
+                        contentPadding = PaddingValues(22.dp),
+                        defaultLook = { mod, inner ->
+                            Box(
+                                modifier = mod
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(AppColors.Sombra)
+                                    .padding(22.dp)
+                            ) { inner() }
+                        }
                     ) {
-                        Text("🔄 ¿Empezar de nuevo?", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-                        Text(
-                            "Se borrará lo que has coloreado. Tu mejor puntuación se conserva.",
-                            fontSize = 13.sp, color = AppColors.Eco, lineHeight = 18.sp
-                        )
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickWithSound(onClick = { showResetConfirm = false })
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                            ) { Text("Cancelar", color = AppColors.Eco, fontSize = 13.sp) }
-                            Spacer(Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(AppColors.Sukuna)
-                                    .clickWithSound(onClick = {
-                                        showResetConfirm = false
-                                        viewModel.resetCurrentDrawing()
-                                    })
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                            ) { Text("Reiniciar", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Text(
+                                "🔄 ¿Empezar de nuevo?",
+                                fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                color = skinText(AppColors.Reversa)
+                            )
+                            Text(
+                                "Se borrará lo que has coloreado. Tu mejor puntuación se conserva.",
+                                fontSize = 13.sp, color = skinMuted(AppColors.Eco), lineHeight = 18.sp
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickWithSound(onClick = { showResetConfirm = false })
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                ) { Text("Cancelar", color = skinMuted(AppColors.Eco), fontSize = 13.sp) }
+                                Spacer(Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(AppColors.Sukuna)
+                                        .clickWithSound(onClick = {
+                                            showResetConfirm = false
+                                            viewModel.resetCurrentDrawing()
+                                        })
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                ) { Text("Reiniciar", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                            }
                         }
                     }
                 }
@@ -951,82 +969,100 @@ private fun CompletionDialog(
             enter   = fadeIn(tween(300)) + scaleIn(tween(350), initialScale = 0.85f),
             exit    = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.9f)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(AppColors.Sombra)
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            SkinAwareSurface(
+                modifier = Modifier.fillMaxWidth(0.85f),
+                role = SkinRole.CONTAINER,
+                cornerRadius = 24.dp,
+                contentPadding = PaddingValues(24.dp),
+                defaultLook = { mod, inner ->
+                    Box(
+                        modifier = mod
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(AppColors.Sombra)
+                            .padding(24.dp)
+                    ) { inner() }
+                }
             ) {
-                Text("🎉", fontSize = 48.sp)
-                Text(
-                    text       = "¡Dibujo terminado!",
-                    fontSize   = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color      = AppColors.Reversa
-                )
-                Text(
-                    text       = "Era: $drawingTitle",
-                    fontSize   = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color      = AppColors.Tecnica
-                )
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    repeat(3) { i ->
-                        Text(if (i < stars) "⭐" else "☆", fontSize = 26.sp)
-                    }
-                }
-
-                if (isNewBest) {
-                    Text(
-                        text       = "🏆 ¡Nuevo récord!",
-                        fontSize   = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color      = AppColors.Tecnica
-                    )
-                }
-
-                Spacer(Modifier.height(4.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    StatChip(emoji = "🎯", label = "$accuracyPercent% precisión")
-                    StatChip(emoji = "⏱️", label = timeText)
-                }
+                    Text("🎉", fontSize = 48.sp)
+                    Text(
+                        text = "¡Dibujo terminado!",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = AppColors.Reversa
+                    )
+                    Text(
+                        text = "Era: $drawingTitle",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.Tecnica
+                    )
 
-                Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        repeat(3) { i ->
+                            Text(if (i < stars) "⭐" else "☆", fontSize = 26.sp)
+                        }
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(AppColors.Dominio)
-                        .clickWithSound(onClick = onSave)
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) { Text("💾 Guardar imagen", color = AppColors.Reversa, fontSize = 13.sp) }
+                    if (isNewBest) {
+                        Text(
+                            text = "🏆 ¡Nuevo récord!",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AppColors.Tecnica
+                        )
+                    }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Spacer(Modifier.height(4.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatChip(emoji = "🎯", label = "$accuracyPercent% precisión")
+                        StatChip(emoji = "⏱️", label = timeText)
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
                     Box(
                         modifier = Modifier
+                            .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
                             .background(AppColors.Dominio)
-                            .clickWithSound(onClick = onExit)
-                            .padding(horizontal = 18.dp, vertical = 12.dp)
-                    ) { Text("Volver", color = AppColors.Reversa, fontSize = 13.sp) }
+                            .clickWithSound(onClick = onSave)
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) { Text("💾 Guardar imagen", color = AppColors.Reversa, fontSize = 13.sp) }
 
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(AppColors.Maldicion)
-                            .clickWithSound(onClick = onRepeat)
-                            .padding(horizontal = 18.dp, vertical = 12.dp)
-                    ) { Text("🔄 Repetir", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(AppColors.Dominio)
+                                .clickWithSound(onClick = onExit)
+                                .padding(horizontal = 18.dp, vertical = 12.dp)
+                        ) { Text("Volver", color = AppColors.Reversa, fontSize = 13.sp) }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(AppColors.Maldicion)
+                                .clickWithSound(onClick = onRepeat)
+                                .padding(horizontal = 18.dp, vertical = 12.dp)
+                        ) {
+                            Text(
+                                "🔄 Repetir",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1037,6 +1073,6 @@ private fun CompletionDialog(
 private fun StatChip(emoji: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(emoji, fontSize = 14.sp)
-        Text(label, fontSize = 12.sp, color = AppColors.Eco, fontWeight = FontWeight.Medium)
+        Text(label, fontSize = 12.sp, color = skinMuted(AppColors.Eco), fontWeight = FontWeight.Medium)
     }
 }

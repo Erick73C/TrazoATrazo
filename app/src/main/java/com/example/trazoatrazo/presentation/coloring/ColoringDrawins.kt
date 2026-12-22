@@ -44,6 +44,13 @@ import androidx.compose.ui.unit.IntSize
 import com.example.trazoatrazo.domain.model.displayTitle
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import com.example.trazoatrazo.ui.skin.LocalUiSkin
+import com.example.trazoatrazo.ui.skin.UiSkin
+import com.example.trazoatrazo.ui.skin.SkinAwareSurface
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinAccent
 
 /**
  * Pantalla de catálogo de "Dibujos para colorear" rediseñada.
@@ -328,31 +335,37 @@ private fun ColoringDrawingCard(
 
     val backgroundColor = getCategoryBg(drawing.category).copy(alpha = 0.15f)
     val accentColor = getCategoryAccent(drawing.category)
+    val skinned = LocalUiSkin.current != UiSkin.DEFAULT
+    val shownAccent = if (skinned) skinAccent(accentColor) else accentColor
 
-    Box(
+    SkinAwareSurface(
         modifier = Modifier
             .scale(cardAnim.value)
             .fillMaxWidth()
-            .aspectRatio(0.82f)
-            .clip(RoundedCornerShape(24.dp))
-            .background(AppColors.Sombra)
-            .clickWithSound(onClick = onClick)
-    ) {
-        // Fondo con gradiente sutil
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(backgroundColor, Color.Transparent)
-                    )
+            .aspectRatio(0.82f),
+        role = SkinRole.CONTAINER,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(0.dp),
+        onClick = onClick,
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(AppColors.Sombra)
+                    .clickWithSound(onClick = onClick)
+            ) {
+                // Fondo con gradiente sutil (solo look original)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(backgroundColor, Color.Transparent)))
                 )
-        )
-
+                inner()
+            }
+        }
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxSize().padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Vista previa del dibujo — Contenedor con fondo blanco fijo (papel)
@@ -393,7 +406,7 @@ private fun ColoringDrawingCard(
                 text = drawing.displayTitle(item.progress),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (isLocked) AppColors.Eco else AppColors.Reversa,
+                color = if (isLocked) skinMuted(AppColors.Eco) else skinText(AppColors.Reversa),
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
@@ -404,7 +417,7 @@ private fun ColoringDrawingCard(
                 isLocked -> Text(
                     text = "Bloqueado",
                     fontSize = 10.sp,
-                    color = AppColors.Eco,
+                    color = skinMuted(AppColors.Eco),
                     fontWeight = FontWeight.Medium
                 )
                 item.progressPercent in 1..99 -> {
@@ -412,7 +425,7 @@ private fun ColoringDrawingCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        ProgressPill(percent = item.progressPercent, accentColor = accentColor)
+                        ProgressPill(percent = item.progressPercent, accentColor = shownAccent)
                         Text(
                             text = "▶ CONTINUAR",
                             fontSize = 8.sp,

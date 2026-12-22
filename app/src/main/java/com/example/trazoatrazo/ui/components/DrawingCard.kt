@@ -11,8 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -21,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -41,10 +38,15 @@ import com.example.trazoatrazo.ui.theme.LocalUiTransparency
 import com.example.trazoatrazo.utils.subtitleColorFor
 import com.example.trazoatrazo.audio.clickWithSound
 import com.example.trazoatrazo.utils.textColorFor
+import androidx.compose.ui.draw.alpha
+import com.example.trazoatrazo.ui.skin.LocalUiSkin
+import com.example.trazoatrazo.ui.skin.SkinAwareSurface
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.UiSkin
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
 
-// ─────────────────────────────────────────────────────────────────────────────
 // DrawingCard — v2.4  Componente unificado para HomeScreen y CategoryScreen
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Tarjeta de dibujo con estilo adaptado por categoría.
@@ -163,6 +165,10 @@ fun DrawingCard(
     val playBg      = if (isSpecial) SpecialColors.GoldPlay    else accentColor.copy(alpha = 0.18f)
     val playBorder  = if (isSpecial) SpecialColors.Gold        else accentColor.copy(alpha = 0.45f)
     val playColor   = if (isSpecial) SpecialColors.Gold        else accentColor
+    val skinned = LocalUiSkin.current != UiSkin.DEFAULT
+    val shownTitleColor = if (skinned) skinText() else titleColor
+    val shownDescColor  = if (skinned) skinMuted() else descColor
+    val shownLockColor  = if (skinned) skinMuted() else lockText
     val shimmerTint = if (isSpecial) SpecialColors.GoldShimmer else Color.White.copy(alpha = 0.07f)
 
     // Presión — vuelve a false cuando la animación termina
@@ -186,69 +192,82 @@ fun DrawingCard(
         label = "shimmerX"
     )
 
-    Box(
+    SkinAwareSurface(
         modifier = Modifier
             .scale(pressScale)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(cardBg)
-            .drawWithCache {
-                val cornerR   = CornerRadius(18.dp.toPx())
-                val barTop    = 8.dp.toPx()
-                val barHeight = size.height - 16.dp.toPx()
-                val borderW   = if (isSpecial) 1.5f else 1.2f
-                val borderA   = if (isLocked) {
-                    (0.6f + (0.4f * transparency)).coerceIn(0f, 1f)
-                } else if (isSpecial) {
-                    (1f - (0.3f * transparency)).coerceIn(0f, 1f)
-                } else {
-                    (0.42f + (0.38f * transparency)).coerceIn(0f, 1f)
-                }
+            .alpha(if (skinned && isLocked) 0.65f else 1f),
+        role = SkinRole.FEATURED,
+        cornerRadius = 18.dp,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
+        onClick = {
+            pressed = true
+            if (isLocked) onLockedClick() else onClick()
+        },
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(cardBg)
+                    .drawWithCache {
+                        val cornerR   = CornerRadius(18.dp.toPx())
+                        val barTop    = 8.dp.toPx()
+                        val barHeight = size.height - 16.dp.toPx()
+                        val borderW   = if (isSpecial) 1.5f else 1.2f
+                        val borderA   = if (isLocked) {
+                            (0.6f + (0.4f * transparency)).coerceIn(0f, 1f)
+                        } else if (isSpecial) {
+                            (1f - (0.3f * transparency)).coerceIn(0f, 1f)
+                        } else {
+                            (0.42f + (0.38f * transparency)).coerceIn(0f, 1f)
+                        }
 
-                val barBrush = Brush.linearGradient(
-                    colors = listOf(
-                        borderColor.copy(alpha = (1f - transparency * 0.5f).coerceIn(0f, 1f)),
-                        borderColor.copy(alpha = (0.35f - transparency * 0.2f).coerceIn(0f, 1f))
-                    ),
-                    start  = Offset(0f, 0f),
-                    end    = Offset(0f, size.height)
-                )
-
-                onDrawWithContent {
-                    drawContent()
-
-                    drawRoundRect(
-                        color        = borderColor.copy(alpha = borderA),
-                        cornerRadius = cornerR,
-                        style        = Stroke(width = borderW)
-                    )
-
-                    drawRoundRect(
-                        brush        = barBrush,
-                        topLeft      = Offset(0f, barTop),
-                        size         = Size(3.5f, barHeight),
-                        cornerRadius = CornerRadius(4f)
-                    )
-
-                    if (!isLocked) {
-                        val sx = size.width * shimmerX
-                        drawRect(
-                            brush = Brush.linearGradient(
-                                colors = listOf(Color.Transparent, shimmerTint, Color.Transparent),
-                                start  = Offset(sx, 0f),
-                                end    = Offset(sx + size.width * 0.55f, size.height)
-                            )
+                        val barBrush = Brush.linearGradient(
+                            colors = listOf(
+                                borderColor.copy(alpha = (1f - transparency * 0.5f).coerceIn(0f, 1f)),
+                                borderColor.copy(alpha = (0.35f - transparency * 0.2f).coerceIn(0f, 1f))
+                            ),
+                            start  = Offset(0f, 0f),
+                            end    = Offset(0f, size.height)
                         )
+
+                        onDrawWithContent {
+                            drawContent()
+
+                            drawRoundRect(
+                                color        = borderColor.copy(alpha = borderA),
+                                cornerRadius = cornerR,
+                                style        = Stroke(width = borderW)
+                            )
+
+                            drawRoundRect(
+                                brush        = barBrush,
+                                topLeft      = Offset(0f, barTop),
+                                size         = Size(3.5f, barHeight),
+                                cornerRadius = CornerRadius(4f)
+                            )
+
+                            if (!isLocked) {
+                                val sx = size.width * shimmerX
+                                drawRect(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(Color.Transparent, shimmerTint, Color.Transparent),
+                                        start  = Offset(sx, 0f),
+                                        end    = Offset(sx + size.width * 0.55f, size.height)
+                                    )
+                                )
+                            }
+                        }
                     }
-                }
-            }
-            .clickWithSound(
-                onClick = {
-                    pressed = true
-                    if (isLocked) onLockedClick() else onClick()
-                }
-            )
-            .padding(horizontal = 14.dp, vertical = 13.dp)
+                    .clickWithSound(
+                        onClick = {
+                            pressed = true
+                            if (isLocked) onLockedClick() else onClick()
+                        }
+                    )
+                    .padding(horizontal = 14.dp, vertical = 13.dp)
+            ) { inner() }
+        }
     ) {
         Row(
             verticalAlignment     = Alignment.CenterVertically,
@@ -298,7 +317,7 @@ fun DrawingCard(
                     text      = title,
                     fontSize  = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color     = titleColor,
+                    color     = shownTitleColor,
                     maxLines  = 1,
                     overflow  = TextOverflow.Ellipsis
                 )
@@ -322,7 +341,7 @@ fun DrawingCard(
                     Text(
                         text     = shownDescription,
                         fontSize = 11.sp,
-                        color    = descColor,
+                        color    = shownDescColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -378,7 +397,7 @@ fun DrawingCard(
                     }
                 }
             } else {
-                Text(lockIcon, fontSize = 16.sp, color = lockText)
+                Text(lockIcon, fontSize = 16.sp, color = shownLockColor)
             }
         }
 

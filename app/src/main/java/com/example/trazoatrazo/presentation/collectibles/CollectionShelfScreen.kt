@@ -24,10 +24,12 @@ import com.example.trazoatrazo.ui.skin.skinAccent
 import com.example.trazoatrazo.ui.skin.skinMuted
 import com.example.trazoatrazo.ui.skin.skinText
 import com.example.trazoatrazo.ui.skin.skinTrack
+import com.example.trazoatrazo.domain.model.colection.CollectorLevel
 
 @Composable
 fun CollectionShelfScreen(
     viewModel:            CollectionViewModel,
+    collectorLevel: CollectorLevel,
     onBack:               () -> Unit,
     onCollectionClick:    (collectionId: String) -> Unit,
     hasClaimable: Boolean,
@@ -58,6 +60,19 @@ fun CollectionShelfScreen(
                 ) {
                     Text("← Atrás", fontSize = 13.sp, color = AppColors.ReversaSuave)
                 }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(AppColors.Sombra)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        "${collectorLevel.emoji} Nv.${collectorLevel.level}",
+                        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
 
                 Text(
                     text       = "Colecciones",

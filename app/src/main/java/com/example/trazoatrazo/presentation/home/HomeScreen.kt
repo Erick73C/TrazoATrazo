@@ -83,7 +83,6 @@ import androidx.compose.ui.draw.clipToBounds
 import com.example.trazoatrazo.ui.skin.SkinAwareSurface
 import com.example.trazoatrazo.ui.skin.skinMuted
 import com.example.trazoatrazo.ui.skin.skinText
-import com.example.trazoatrazo.ui.skin.LocalUiSkin
 import com.example.trazoatrazo.ui.skin.skinAccent
 
 // HomeScreen
@@ -373,7 +372,7 @@ private fun HomeHeader(
                         overflow      = TextOverflow.Ellipsis
                     )
                     Text(
-                        text       = "Mi Rincón Creativo ✨",
+                        text       = "Solo para tí ✨",
                         fontSize   = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color      = appColors.reversaSuave.copy(alpha = 0.7f),

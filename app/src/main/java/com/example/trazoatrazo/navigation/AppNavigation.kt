@@ -164,6 +164,7 @@ fun AppNavigation(
                         CollectionShelfScreen(
                             viewModel = collectionViewModel,
                             hasClaimable = achievementsState.claimableCount > 0,
+                            collectorLevel = achievementsState.collector.level,
                             onBack = { navController.popBackStack() },
                             onCollectionClick = { collectionId ->
                                 navController.navigate(Routes.collectionDetail(collectionId))

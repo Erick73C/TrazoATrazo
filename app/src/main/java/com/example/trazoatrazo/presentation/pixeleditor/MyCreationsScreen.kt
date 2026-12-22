@@ -1,18 +1,14 @@
 package com.example.trazoatrazo.presentation.pixeleditor
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,14 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +38,14 @@ import com.example.trazoatrazo.ui.theme.AppColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.trazoatrazo.ui.skin.LocalUiSkin
+import com.example.trazoatrazo.ui.skin.SkinAwareSurface
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.UiSkin
+import com.example.trazoatrazo.ui.skin.skinAccent
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.skinTrack
 
 // ── Colores internos ──────────────────────────────────────────────────────────
 private val ThumbCheckerLight = Color(0xFFF2F2F2)
@@ -240,16 +240,26 @@ private fun CreationCard(
     LaunchedEffect(artwork.id) {
         cardAnim.animateTo(1f, tween(300))
     }
+    val skinned = LocalUiSkin.current != UiSkin.DEFAULT
+    // Con skin, la miniatura queda enmarcada con las 4 esquinas redondeadas
+    val thumbShape = if (skinned) RoundedCornerShape(12.dp)
+    else RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
 
-    Box(
-        modifier = Modifier
-            .scale(cardAnim.value)
-            .clip(RoundedCornerShape(18.dp))
-            .background(AppColors.Sombra)
-            .border(1.dp, AppColors.Maldicion.copy(alpha = 0.15f), RoundedCornerShape(18.dp))
-            .clickWithSound(
-                onClick           = onClick
-            )
+    SkinAwareSurface(
+        modifier = Modifier.scale(cardAnim.value),
+        role = SkinRole.FEATURED,
+        cornerRadius = 18.dp,
+        contentPadding = PaddingValues(8.dp),
+        onClick = onClick,
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(AppColors.Sombra)
+                    .border(1.dp, AppColors.Maldicion.copy(alpha = 0.15f), RoundedCornerShape(18.dp))
+                    .clickWithSound(onClick = onClick)
+            ) { inner() }
+        }
     ) {
         Column {
 
@@ -260,7 +270,7 @@ private fun CreationCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                        .clip(thumbShape)
                 )
 
                 // Badge de tamaño — esquina superior izquierda

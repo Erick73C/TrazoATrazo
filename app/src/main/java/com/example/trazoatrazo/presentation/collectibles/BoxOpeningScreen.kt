@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.trazoatrazo.data.local.repository.CollectionRepository
+import com.example.trazoatrazo.domain.data.figuresCatalogById
 import com.example.trazoatrazo.ui.theme.AppColors
 
 /**
@@ -138,6 +139,7 @@ private fun RevealingContent(
 
 @Composable
 private fun ResultRow(result: CollectionRepository.ObtainResult) {
+    val figure = figuresCatalogById[result.progress.figureId]
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -149,7 +151,10 @@ private fun ResultRow(result: CollectionRepository.ObtainResult) {
         Text("⭐".repeat(result.progress.starLevel), fontSize = 14.sp)
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(result.progress.figureId, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Reversa)
+            Text(
+                text = figure?.name ?: result.progress.figureId,
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.Reversa
+            )
             Text(
                 text = when {
                     result.wasNewFigure -> "¡Nueva figura!"

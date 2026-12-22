@@ -45,6 +45,12 @@ import com.example.trazoatrazo.audio.soundClick
 import com.example.trazoatrazo.data.PixelArtwork
 import com.example.trazoatrazo.data.local.repository.PixelArtRepository
 import com.example.trazoatrazo.presentation.pixeleditor.PixelArtViewModel
+import com.example.trazoatrazo.ui.skin.SkinAwareSurface
+import com.example.trazoatrazo.ui.skin.SkinRole
+import com.example.trazoatrazo.ui.skin.skinAccent
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.skinTrack
 import com.example.trazoatrazo.ui.theme.AppColors
 import kotlinx.coroutines.launch
 import kotlin.math.*
@@ -521,15 +527,27 @@ fun PixelEditorScreen(
             }
 
             // ── PANEL DE CONTROL INFERIOR ──────────────────────────────────────────
-            Surface(
+            SkinAwareSurface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = AppColors.Sombra,
-                tonalElevation = 8.dp,
-                shadowElevation = 12.dp
+                role = SkinRole.FEATURED,
+                cornerRadius = 28.dp,
+                contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp, start = 16.dp, end = 16.dp),
+                defaultLook = { mod, inner ->
+                    Surface(
+                        modifier = mod,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        color = AppColors.Sombra,
+                        tonalElevation = 8.dp,
+                        shadowElevation = 12.dp
+                    ) {
+                        Box(modifier = Modifier.padding(top = 20.dp, bottom = 24.dp, start = 16.dp, end = 16.dp)) {
+                            inner()
+                        }
+                    }
+                }
             ) {
                 Column(
-                    modifier = Modifier.padding(top = 20.dp, bottom = 24.dp, start = 16.dp, end = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // 1. Herramientas y Paleta Principal
@@ -642,14 +660,14 @@ fun PixelEditorScreen(
                         ) {
                             if (selectedTool == PixelTool.SQUARE || selectedTool == PixelTool.CIRCLE) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Estilo:", fontSize = 11.sp, color = AppColors.Eco, fontWeight = FontWeight.Medium)
+                                    Text("Estilo:", fontSize = 11.sp, color = skinMuted(), fontWeight = FontWeight.Medium)
                                     ShapeModeChip("Borde",   selected = !shapeFilled, onClick = { shapeFilled = false })
                                     ShapeModeChip("Relleno", selected = shapeFilled,  onClick = { shapeFilled = true })
                                 }
                             }
                             if (selectedTool == PixelTool.SELECT && selectionRect != null) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Modo mover activo", fontSize = 11.sp, color = AppColors.Tecnica, fontWeight = FontWeight.Bold)
+                                    Text("Modo mover activo", fontSize = 11.sp, color = skinAccent(), fontWeight = FontWeight.Bold)
                                     IconActionButton(emoji = "✕", onClick = { selectionRect = null })
                                 }
                             }
@@ -1129,8 +1147,8 @@ private fun ellipseIndices(startIdx: Int, endIdx: Int, gridSize: Int, filled: Bo
 @Composable
 private fun ToolButton(emoji: String, label: String, isSelected: Boolean, onClick: () -> Unit) {
     val bgColor     by animateColorAsState(if (isSelected) AppColors.Maldicion.copy(alpha = 0.25f) else Color.Transparent, label = "toolBg")
-    val borderColor by animateColorAsState(if (isSelected) AppColors.Maldicion else AppColors.Eco.copy(alpha = 0.15f), label = "toolBorder")
-    val contentColor by animateColorAsState(if (isSelected) AppColors.Reversa else AppColors.Eco, label = "toolContent")
+    val borderColor by animateColorAsState(if (isSelected) skinAccent(AppColors.Maldicion) else skinMuted().copy(alpha = 0.15f), label = "toolBorder")
+    val contentColor by animateColorAsState(if (isSelected) skinText() else skinMuted(), label = "toolContent")
     
     Column(
         modifier = Modifier
@@ -1159,11 +1177,11 @@ private fun ShapeModeChip(label: String, selected: Boolean, onClick: () -> Unit)
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) AppColors.Maldicion else AppColors.Sombra)
+            .background(if (selected) AppColors.Maldicion else skinTrack(AppColors.Sombra))
             .clickWithSound(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Text(label, fontSize = 12.sp, color = if (selected) Color.White else AppColors.Eco)
+        Text(label, fontSize = 12.sp, color = if (selected) Color.White else skinMuted())
     }
 }
 
