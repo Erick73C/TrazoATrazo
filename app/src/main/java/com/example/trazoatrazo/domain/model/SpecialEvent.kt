@@ -20,6 +20,7 @@ import com.example.trazoatrazo.ui.background.SpecialParticleType
 // [extraWelcomeMessages] Mensajes que se suman temporalmente a los de HomeViewModel.
 // [temporaryDrawingId]  Dibujo que aparece destacado solo durante el evento (opcional).
 // [temporaryDrawingCategoryId] Categoría a la que pertenece ese dibujo temporal.
+// [temporaryCollectionId] Colección coleccionable que está disponible solo durante el evento (opcional).
 **/
 @Immutable
 data class SpecialEvent(
@@ -36,7 +37,8 @@ data class SpecialEvent(
     val bannerMessage:              String,
     val extraWelcomeMessages:       List<String> = emptyList(),
     val temporaryDrawingId:         String? = null,
-    val temporaryDrawingCategoryId: String? = null
+    val temporaryDrawingCategoryId: String? = null,
+    val temporaryCollectionId:      String? = null
 ) {
     /** Devuelve una cadena legible con la vigencia del evento (ej: "12 feb - 16 feb"). */
     val durationText: String

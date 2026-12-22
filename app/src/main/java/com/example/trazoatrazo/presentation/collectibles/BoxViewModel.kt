@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
+import com.example.trazoatrazo.domain.data.isBoxAvailable
 
 // ── Estado de la apertura ──────────────────────────────────────────────────
 
@@ -55,6 +55,7 @@ class BoxViewModel(application: Application) : AndroidViewModel(application) {
     private val _openingState = MutableStateFlow<BoxOpeningState>(BoxOpeningState.Idle)
     val openingState: StateFlow<BoxOpeningState> = _openingState.asStateFlow()
 
+
     // ── Cajas gratuitas ──────────────────────────────────────────────────────
 
     /** true si [boxId] (según su [BoxDefinition.freeCooldownHours]) ya se puede reclamar de nuevo. */
@@ -68,11 +69,17 @@ class BoxViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { economyPrefs.claimFreeBox(boxId) }
     }
 
+    /** Función de prueba temporal: agrega monedas para testing. */
+    fun addDebugCoins(amount: Int = 999) {
+        viewModelScope.launch { economyPrefs.addCoins(amount) }
+    }
+
     // ── Compra con monedas ───────────────────────────────────────────────────
 
     /** Descuenta el costo de [boxId] y la agrega al inventario. [onResult] recibe false si no alcanzó el saldo. */
     fun purchaseBox(boxId: String, onResult: (Boolean) -> Unit = {}) {
         val box = boxesCatalogById[boxId] ?: return onResult(false)
+        if (!isBoxAvailable(box)) return onResult(false)
         val cost = box.coinCost ?: return onResult(false)
         viewModelScope.launch {
             val success = economyPrefs.spendCoins(cost)
@@ -100,7 +107,7 @@ class BoxViewModel(application: Application) : AndroidViewModel(application) {
 
             val results = (0 until box.figuresPerOpening).mapNotNull {
                 val rarity = drawRarity(box)
-                val figure = drawFigureFor(rarity) ?: return@mapNotNull null
+                val figure = drawFigureFor(rarity, box.seasonalCollectionId) ?: return@mapNotNull null
                 collectionRepository.registerFigureObtained(figure.id)
             }
 

@@ -16,7 +16,7 @@ val achievementsCatalog: List<AchievementDefinition> = listOf(
     AchievementDefinition("ach_figures_5", "Coleccionista I", "Desbloquea 5 figuras distintas.",
         "📚", FIGURES_OBTAINED, 5, AchievementReward(boxId = basicFreeBox.id)),
     AchievementDefinition("ach_figures_all", "Colección al día", "Desbloquea todas las figuras.",
-        "🌟", FIGURES_OBTAINED, figuresCatalog.size,
+        "🌟", FIGURES_OBTAINED, permanentFiguresCatalog.size,
         AchievementReward(coins = 100, boxId = premiumCoinBox.id)),
     AchievementDefinition("ach_first_legendary", "Legendario", "Consigue una figura legendaria.",
         "👑", LEGENDARY_OBTAINED, 1, AchievementReward(coins = 100)),
@@ -52,6 +52,20 @@ val achievementsCatalog: List<AchievementDefinition> = listOf(
         "🎉", BOXES_OPENED, 25, AchievementReward(boxId = premiumCoinBox.id)),
     AchievementDefinition("ach_boxes_50", "Mestro de las cajas", "Abre un total de 50 cajas.",
         "🎁", BOXES_OPENED, 50, AchievementReward(coins = 150)),
+
+    // ── Maestría ─────────────────────────────────────────────────────────
+    AchievementDefinition("ach_mastery_1", "Maestría", "Lleva una figura a 5⭐.",
+        "🥇", FIGURES_MASTERED, 1, AchievementReward(coins = 50)),
+    AchievementDefinition("ach_mastery_3", "Maestro de figuras", "Lleva 3 figuras distintas a 5⭐.",
+        "🏅", FIGURES_MASTERED, 3, AchievementReward(boxId = premiumCoinBox.id)),
+    AchievementDefinition("ach_mastery_5", "Gran maestro", "Lleva 5 figuras distintas a 5⭐.",
+        "👑", FIGURES_MASTERED, 5, AchievementReward(coins = 200, boxId = premiumCoinBox.id)),
+
+    // ── Temporada ────────────────────────────────────────────────────────
+    AchievementDefinition("ach_seasonal_1", "Espíritu de temporada", "Consigue una figura de una colección de temporada.",
+        "🎄", SEASONAL_FIGURES_OBTAINED, 1, AchievementReward(coins = 30)),
+    AchievementDefinition("ach_seasonal_complete", "Coleccionista de temporada", "Completa una colección de temporada.",
+        "🎁", SEASONAL_COLLECTIONS_COMPLETED, 1, AchievementReward(coins = 150, boxId = premiumCoinBox.id)),
 
     // ── Creatividad ──────────────────────────────────────────────────────
     AchievementDefinition("ach_coloring_1", "A todo color", "Completa tu primer dibujo para colorear.",

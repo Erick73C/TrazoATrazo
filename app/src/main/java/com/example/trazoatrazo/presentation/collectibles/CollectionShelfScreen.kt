@@ -10,6 +10,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +26,8 @@ import com.example.trazoatrazo.ui.skin.skinMuted
 import com.example.trazoatrazo.ui.skin.skinText
 import com.example.trazoatrazo.ui.skin.skinTrack
 import com.example.trazoatrazo.domain.model.colection.CollectorLevel
+import androidx.compose.ui.draw.alpha
+import com.example.trazoatrazo.utils.EventCollectionResolver
 
 @Composable
 fun CollectionShelfScreen(
@@ -102,12 +105,25 @@ fun CollectionShelfScreen(
                     Text("Aún no hay colecciones", color = AppColors.Eco, fontSize = 13.sp)
                 }
             } else {
+                // Temporada activa primero; las expiradas sin ninguna figura obtenida se ocultan.
+                val visibleCollections = remember(state.collections) {
+                    state.collections
+                        .filter {
+                            !it.collection.isTemporary ||
+                                    EventCollectionResolver.isCollectionActive(it.collection.id) ||
+                                    it.unlockedCount > 0
+                        }
+                        .sortedByDescending {
+                            it.collection.isTemporary && EventCollectionResolver.isCollectionActive(it.collection.id)
+                        }
+                }
+
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(state.collections, key = { it.collection.id }) { item ->
+                    items(visibleCollections, key = { it.collection.id }) { item ->
                         CollectionRow(
                             item    = item,
                             onClick = { onCollectionClick(item.collection.id) }
@@ -124,8 +140,21 @@ private fun CollectionRow(
     item:    CollectionUiItem,
     onClick: () -> Unit
 ) {
+    val isTemporary = item.collection.isTemporary
+    val daysLeft = remember(item.collection.id) {
+        if (isTemporary) EventCollectionResolver.daysRemaining(item.collection.id) else null
+    }
+    val seasonLabel: String? = when {
+        !isTemporary     -> null
+        daysLeft == null -> "Finalizada"
+        daysLeft == 0    -> "⏳ ¡Último día!"
+        daysLeft == 1    -> "⏳ Queda 1 día"
+        else             -> "⏳ Quedan $daysLeft días"
+    }
+    val expired = isTemporary && daysLeft == null
+
     SkinnedSurface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().alpha(if (expired) 0.6f else 1f),
         role     = SkinRole.FEATURED,
         onClick  = onClick
     ) {
@@ -145,6 +174,15 @@ private fun CollectionRow(
                         fontSize = 11.sp,
                         color    = skinMuted()
                     )
+
+                    if (seasonLabel != null) {
+                        Text(
+                            text       = seasonLabel,
+                            fontSize   = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color      = if (expired) skinMuted() else skinAccent()
+                        )
+                    }
                 }
                 Text(
                     text       = "${item.unlockedCount}/${item.totalCount}",

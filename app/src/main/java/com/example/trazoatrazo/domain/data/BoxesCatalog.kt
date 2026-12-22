@@ -6,6 +6,7 @@ import com.example.trazoatrazo.domain.model.colection.BoxRarityWeight
 import com.example.trazoatrazo.domain.model.colection.FigureDefinition
 import com.example.trazoatrazo.domain.model.colection.Rarity
 import kotlin.random.Random
+import com.example.trazoatrazo.utils.EventCollectionResolver
 
 /**
  * Catálogo estático de cajas — mismo patrón que [figuresCatalog]/[collectionsCatalog].
@@ -45,7 +46,23 @@ val premiumCoinBox = BoxDefinition(
     coinCost = 150
 )
 
-val boxesCatalog: List<BoxDefinition> = listOf(basicFreeBox, premiumCoinBox)
+val navidadBox = BoxDefinition(
+    id = "box_navidad_2026",
+    name = "Caja Navideña",
+    emoji = "🎄",
+    description = "Solo figuras de Navidad 2026. Disponible por tiempo limitado",
+    figuresPerOpening = 1,
+    rarityWeights = listOf(
+        BoxRarityWeight(Rarity.COMUN, weight = 45),
+        BoxRarityWeight(Rarity.RARA, weight = 30),
+        BoxRarityWeight(Rarity.EPICA, weight = 18),
+        BoxRarityWeight(Rarity.LEGENDARIA, weight = 7)
+    ),
+    coinCost = 50,
+    seasonalCollectionId = "col_navidad_2026"
+)
+
+val boxesCatalog: List<BoxDefinition> = listOf(basicFreeBox, premiumCoinBox, navidadBox)
 
 val boxesCatalogById: Map<String, BoxDefinition> by lazy { boxesCatalog.associateBy { it.id } }
 
@@ -72,8 +89,23 @@ fun drawRarity(box: BoxDefinition, random: Random = Random.Default): Rarity {
  * figura disponible en vez de devolver null — evita que una caja "falle" por
  * falta de contenido mientras el catálogo crece.
  */
-fun drawFigureFor(rarity: Rarity, random: Random = Random.Default): FigureDefinition? {
-    val pool = figuresCatalog.filter { it.rarity == rarity }
-    val fallbackPool = pool.ifEmpty { figuresCatalog }
-    return fallbackPool.randomOrNull(random)
+fun drawFigureFor(
+    rarity: Rarity,
+    collectionId: String? = null,
+    random: Random = Random.Default
+): FigureDefinition? {
+    val available = if (collectionId != null) {
+        // Caja de temporada: solo su colección, esté o no activa (ya fue pagada).
+        figuresByCollectionId[collectionId].orEmpty()
+    } else {
+        val activeSeasonal = EventCollectionResolver.activeCollectionIds()
+        figuresCatalog.filter { it.seasonYear == null || it.collectionId in activeSeasonal }
+    }
+    val pool = available.filter { it.rarity == rarity }
+    return pool.ifEmpty { available }.randomOrNull(random)
 }
+
+/** true si la caja se puede comprar hoy: las normales siempre, las de temporada solo con su evento activo. */
+fun isBoxAvailable(box: BoxDefinition): Boolean =
+    box.seasonalCollectionId == null ||
+            EventCollectionResolver.isCollectionActive(box.seasonalCollectionId)

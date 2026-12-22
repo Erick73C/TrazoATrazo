@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.trazoatrazo.domain.data.boxesCatalog
+import com.example.trazoatrazo.domain.data.isBoxAvailable
 import com.example.trazoatrazo.domain.model.colection.BoxDefinition
 import com.example.trazoatrazo.ui.skin.SkinRole
 import com.example.trazoatrazo.ui.skin.SkinnedSurface
@@ -35,7 +36,7 @@ fun ShopScreen(
     val boxInventory by viewModel.boxInventory.collectAsStateWithLifecycle()
 
     // Solo las cajas que se pueden comprar con monedas
-    val shopBoxes = remember { boxesCatalog.filter { it.coinCost != null } }
+    val shopBoxes = remember { boxesCatalog.filter { it.coinCost != null && isBoxAvailable(it) } }
     var message by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize().background(AppColors.Vacio)) {
@@ -64,6 +65,22 @@ fun ShopScreen(
                     color = AppColors.Reversa,
                     modifier = Modifier.weight(1f).padding(start = 12.dp)
                 )
+                // Botón de prueba temporal para pruebas (+999 Monedas)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFFFFD700))
+                        .clickable {
+                            viewModel.addDebugCoins(999)
+                            message = "🪙 ¡Sumaste 999 monedas para pruebas!"
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text("+999 🪙", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color(0xFF1A1A1A))
+                }
+
+                Spacer(Modifier.width(8.dp))
+                //BORAR HASTA AQUI
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))

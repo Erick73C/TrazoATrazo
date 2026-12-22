@@ -11,6 +11,8 @@ data class BoxDefinition(
     val rarityWeights: List<BoxRarityWeight>,
     val coinCost: Int? = null,
     val freeCooldownHours: Int? = null,
+    /** Si no es null: la caja solo da figuras de esta colección y solo se vende mientras su evento esté activo. */
+    val seasonalCollectionId: String? = null,
 )
 
 data class BoxRarityWeight(

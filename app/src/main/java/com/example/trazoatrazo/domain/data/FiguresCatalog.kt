@@ -102,6 +102,48 @@ private val snowmanFigure = FigureDefinition(
     linkedDrawingId = Routes.Drawings.SNOWMAN
 )
 
+// ── Colección temporal: Navidad 2026 (v6.0) ─────────────────────────────────
+private val navidadRegaloFigure = FigureDefinition(
+    id = "figure_navidad_regalo_2026",
+    collectionNumber = 1,
+    name = "Regalo",
+    collectionId = "col_navidad_2026",
+    franchise = "Navidad",
+    rarity = Rarity.COMUN,
+    seasonYear = 2026
+)
+
+private val navidadArbolFigure = FigureDefinition(
+    id = "figure_navidad_arbol_2026",
+    collectionNumber = 2,
+    name = "Árbol de Navidad",
+    collectionId = "col_navidad_2026",
+    franchise = "Navidad",
+    rarity = Rarity.RARA,
+    linkedDrawingId = Routes.Drawings.CHRISTMAS_TREE,
+    seasonYear = 2026
+)
+
+private val navidadEstrellaFigure = FigureDefinition(
+    id = "figure_navidad_estrella_2026",
+    collectionNumber = 3,
+    name = "Estrella Navideña",
+    collectionId = "col_navidad_2026",
+    franchise = "Navidad",
+    rarity = Rarity.EPICA,
+    seasonYear = 2026
+)
+
+private val navidadRenoFigure = FigureDefinition(
+    id = "figure_navidad_reno_2026",
+    collectionNumber = 4,
+    name = "Reno Brillante",
+    collectionId = "col_navidad_2026",
+    franchise = "Navidad",
+    rarity = Rarity.LEGENDARIA,
+    seasonYear = 2026
+)
+
 
 //─────────────────────────DECLARACION DE COLECCIONES───────────────────────────────
 private val trazoATrazoCollection = CollectionDefinition(
@@ -122,6 +164,21 @@ private val trazoATrazoCollection = CollectionDefinition(
     // isTemporary, seasonYear, completionRewardId → defaults (reservados para v5.6/v6.0)
 )
 
+private val navidad2026Collection = CollectionDefinition(
+    id = "col_navidad_2026",
+    title = "Navidad 2026",
+    emoji = "🎄",
+    franchise = "Navidad",
+    figureIds = listOf(
+        navidadRegaloFigure.id,
+        navidadArbolFigure.id,
+        navidadEstrellaFigure.id,
+        navidadRenoFigure.id
+    ),
+    isTemporary = true,
+    seasonYear = 2026
+)
+
 
 // ── Catálogo completo ───────────────────────────────────────────────────────
 
@@ -132,12 +189,17 @@ val figuresCatalog: List<FigureDefinition> = listOf(
     harleyFigure,
     batmanFunkoFigure,
     butterflyFigure,
-    snowmanFigure
+    snowmanFigure,
+    navidadRegaloFigure,
+    navidadArbolFigure,
+    navidadEstrellaFigure,
+    navidadRenoFigure
     // Próximas figuras/colecciones se agregan aquí, siguiendo el mismo patrón.
 )
 
 val collectionsCatalog: List<CollectionDefinition> = listOf(
-    trazoATrazoCollection
+    trazoATrazoCollection,
+    navidad2026Collection
 )
 
 /** Índice por id — usado por el futuro `CollectionRepository`/ViewModel al resolver una figura puntual. */
@@ -160,4 +222,9 @@ val figuresByCollectionId: Map<String, List<FigureDefinition>> by lazy {
 /** Índice por id de colección — usado por la estantería para listar todas las colecciones existentes. */
 val collectionsCatalogById: Map<String, CollectionDefinition> by lazy {
     collectionsCatalog.associateBy { it.id }
+}
+
+/** Figuras permanentes (no son de temporada). Base de los logros "todas las figuras". */
+val permanentFiguresCatalog: List<FigureDefinition> by lazy {
+    figuresCatalog.filter { it.seasonYear == null }
 }

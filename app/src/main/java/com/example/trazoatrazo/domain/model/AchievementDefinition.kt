@@ -17,7 +17,10 @@ enum class AchievementMetric {
     // De evento (contador)
     BOXES_OPENED,
     COLORINGS_COMPLETED,
-    DRAWINGS_SAVED
+    DRAWINGS_SAVED,
+    FIGURES_MASTERED,              // figuras distintas con maestría (5⭐)
+    SEASONAL_FIGURES_OBTAINED,     // figuras de temporada desbloqueadas
+    SEASONAL_COLLECTIONS_COMPLETED,// colecciones temporales completadas
 }
 
 /**

@@ -134,7 +134,15 @@ class AchievementsViewModel(application: Application) : AndroidViewModel(applica
             AchievementMetric.LEGENDARY_OBTAINED to unlockedFigureIds.count {
                 figuresCatalogById[it]?.rarity == Rarity.LEGENDARIA
             },
-            AchievementMetric.STREAK_DAYS to s.daysOpened
+            AchievementMetric.STREAK_DAYS to s.daysOpened,
+            AchievementMetric.FIGURES_MASTERED to
+                    unlocked.filter { it.isMastered }.map { it.figureId }.toSet().size,
+            AchievementMetric.SEASONAL_FIGURES_OBTAINED to unlockedFigureIds.count {
+                figuresCatalogById[it]?.seasonYear != null
+            },
+            AchievementMetric.SEASONAL_COLLECTIONS_COMPLETED to collectionsCatalog.count { c ->
+                c.isTemporary && c.figureIds.isNotEmpty() && c.figureIds.all { it in unlockedFigureIds }
+            }
         )
         return s.counters + derived
     }

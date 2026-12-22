@@ -53,7 +53,8 @@ val specialEventsList: List<SpecialEvent> = listOf(
             "⛄ Que esta Navidad esté llena de momentos especiales"
         ),
         temporaryDrawingId         = Routes.Drawings.CHRISTMAS_TREE,
-        temporaryDrawingCategoryId = Routes.Category.WINTER
+        temporaryDrawingCategoryId = Routes.Category.WINTER,
+        temporaryCollectionId      = "col_navidad_2026"
     ),
 
     // ── Cumpleaños 🎂 (23 nov → 25 nov) ──────────────────────────────────────
