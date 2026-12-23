@@ -259,20 +259,22 @@ private fun DrawScope.drawCatDog(
     val catY = -5.dp.toPx()
     val catRadius = if (role == SkinRole.ACTION) 8.dp.toPx() else 11.dp.toPx()
 
-    // Cabeza de gato
-    drawCircle(color = skin.detailPrimary, radius = catRadius, center = Offset(catCenterX, catY))
-    drawCircle(color = skin.strokeColor, radius = catRadius, center = Offset(catCenterX, catY), style = Stroke(strokePx))
-
-    // Orejitas puntiagudas de gato
-    listOf(catCenterX - 6.dp.toPx(), catCenterX + 2.dp.toPx()).forEach { ex ->
+    // Orejitas puntiagudas de gato (dibujadas primero para que la base quede limpia bajo la cabeza)
+    listOf(-1, 1).forEach { dir ->
+        val earBaseX = catCenterX + (dir * 3.5.dp.toPx())
+        val earTipX = catCenterX + (dir * 5.dp.toPx())
         catEarPath.reset()
-        catEarPath.moveTo(ex, catY - 4.dp.toPx())
-        catEarPath.lineTo(ex + 4.dp.toPx(), catY - 12.dp.toPx())
-        catEarPath.lineTo(ex + 7.dp.toPx(), catY - 2.dp.toPx())
+        catEarPath.moveTo(earBaseX - (dir * 4.5.dp.toPx()), catY - catRadius * 0.4f)
+        catEarPath.lineTo(earTipX, catY - catRadius - 6.dp.toPx())
+        catEarPath.lineTo(earBaseX + (dir * 2.5.dp.toPx()), catY - catRadius * 0.85f)
         catEarPath.close()
         drawPath(catEarPath, color = skin.detailPrimary)
         drawPath(catEarPath, color = skin.strokeColor, style = Stroke(strokePx))
     }
+
+    // Cabeza de gato
+    drawCircle(color = skin.detailPrimary, radius = catRadius, center = Offset(catCenterX, catY))
+    drawCircle(color = skin.strokeColor, radius = catRadius, center = Offset(catCenterX, catY), style = Stroke(strokePx))
 
     // Carita de gato (ojos y hociquito)
     drawCircle(color = skin.strokeColor, radius = 1.2.dp.toPx(), center = Offset(catCenterX - 3.5.dp.toPx(), catY - 1.dp.toPx()))
@@ -285,24 +287,42 @@ private fun DrawScope.drawCatDog(
         val dogY = -5.dp.toPx()
         val dogRadius = if (role == SkinRole.ACTION) 8.dp.toPx() else 11.dp.toPx()
 
-        // Cabeza de perro azul
-        drawCircle(color = skin.detailSecondary, radius = dogRadius, center = Offset(dogCenterX, dogY))
-        drawCircle(color = skin.strokeColor, radius = dogRadius, center = Offset(dogCenterX, dogY), style = Stroke(strokePx))
-
-        // Orejas caídas de perro
-        listOf(dogCenterX - 9.dp.toPx(), dogCenterX + 3.dp.toPx()).forEach { ex ->
+        // Orejas caídas y redondeadas de perro (asomadas en los laterales)
+        listOf(-1, 1).forEach { dir ->
             dogEarPath.reset()
-            dogEarPath.moveTo(ex, dogY - 3.dp.toPx())
-            dogEarPath.lineTo(ex + 6.dp.toPx(), dogY + 7.dp.toPx())
-            dogEarPath.lineTo(ex + 1.dp.toPx(), dogY + 8.dp.toPx())
+            val topAttachX = dogCenterX + (dir * 4.dp.toPx())
+            val topAttachY = dogY - 8.dp.toPx()
+            val tipX = dogCenterX + (dir * 14.dp.toPx())
+            val tipY = dogY + 3.dp.toPx()
+            val bottomAttachX = dogCenterX + (dir * 6.dp.toPx())
+            val bottomAttachY = dogY + 3.dp.toPx()
+
+            dogEarPath.moveTo(topAttachX, topAttachY)
+            // Curva exterior suave hacia la punta redondeada
+            dogEarPath.quadraticTo(
+                dogCenterX + (dir * 17.dp.toPx()), dogY - 3.dp.toPx(),
+                tipX, tipY
+            )
+            // Curva inferior redondeada volviendo a la cara
+            dogEarPath.quadraticTo(
+                dogCenterX + (dir * 10.dp.toPx()), dogY + 7.dp.toPx(),
+                bottomAttachX, bottomAttachY
+            )
             dogEarPath.close()
+
             drawPath(dogEarPath, color = Color(0xFF3B82F6))
             drawPath(dogEarPath, color = skin.strokeColor, style = Stroke(strokePx))
         }
 
-        // Carita de perro (hocico blanco + nariz negra)
-        drawCircle(color = Color.White, radius = 3.5.dp.toPx(), center = Offset(dogCenterX, dogY + 2.dp.toPx()))
-        drawCircle(color = skin.strokeColor, radius = 1.5.dp.toPx(), center = Offset(dogCenterX, dogY + 1.5.dp.toPx()))
+        // Cabeza de perro azul
+        drawCircle(color = skin.detailSecondary, radius = dogRadius, center = Offset(dogCenterX, dogY))
+        drawCircle(color = skin.strokeColor, radius = dogRadius, center = Offset(dogCenterX, dogY), style = Stroke(strokePx))
+
+        // Carita de perro (DOS ojos: parche blanco en ojo izquierdo + pupilas + nariz negra)
+        drawCircle(color = Color.White, radius = 3.5.dp.toPx(), center = Offset(dogCenterX - 3.5.dp.toPx(), dogY - 1.dp.toPx()))
+        drawCircle(color = skin.strokeColor, radius = 1.2.dp.toPx(), center = Offset(dogCenterX - 3.5.dp.toPx(), dogY - 1.dp.toPx()))
+        drawCircle(color = skin.strokeColor, radius = 1.2.dp.toPx(), center = Offset(dogCenterX + 3.5.dp.toPx(), dogY - 1.dp.toPx()))
+        drawCircle(color = skin.strokeColor, radius = 1.5.dp.toPx(), center = Offset(dogCenterX, dogY + 2.dp.toPx()))
     }
 
     // 4. Patitas en la parte inferior solo en tarjetas principales (FEATURED y CONTAINER)

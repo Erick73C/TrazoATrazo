@@ -29,6 +29,9 @@ import com.example.trazoatrazo.domain.model.colection.CollectorLevel
 import androidx.compose.ui.draw.alpha
 import com.example.trazoatrazo.utils.EventCollectionResolver
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.trazoatrazo.ui.theme.TrazoATrazoTheme
+
 @Composable
 fun CollectionShelfScreen(
     viewModel:            CollectionViewModel,
@@ -48,53 +51,12 @@ fun CollectionShelfScreen(
         Column(modifier = Modifier.fillMaxSize()) {
 
             // ── Header simple ──────────────────────────────────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 52.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(AppColors.Sombra)
-                        .clickable { onBack() }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Text("← Atrás", fontSize = 13.sp, color = AppColors.ReversaSuave)
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(AppColors.Sombra)
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        "${collectorLevel.emoji} Nv.${collectorLevel.level}",
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text       = "Colecciones",
-                    fontSize   = 19.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color      = AppColors.Reversa,
-                    modifier   = Modifier.weight(1f).padding(start = 12.dp)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(AppColors.Dominio)
-                        .clickable { onAchievementsClick() }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(if (hasClaimable) "🏆 Logros ●" else "🏆 Logros", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-                }
-            }
+            CollectionShelfHeader(
+                collectorLevel = collectorLevel,
+                hasClaimable = hasClaimable,
+                onBack = onBack,
+                onAchievementsClick = onAchievementsClick
+            )
 
             // ── Lista de colecciones ────────────────────────────────────────
             if (state.collections.isEmpty() && !state.isLoading) {
@@ -132,6 +94,78 @@ fun CollectionShelfScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CollectionShelfHeader(
+    collectorLevel: CollectorLevel,
+    hasClaimable: Boolean,
+    onBack: () -> Unit,
+    onAchievementsClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 52.dp, start = 16.dp, end = 16.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(AppColors.Sombra)
+                .clickable { onBack() }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Text("← Atrás", fontSize = 13.sp, color = AppColors.ReversaSuave)
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+        ) {
+            Text(
+                text       = "Colecciones",
+                fontSize   = 19.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color      = AppColors.Reversa
+            )
+            Text(
+                text       = "${collectorLevel.emoji} Nv.${collectorLevel.level} • ${collectorLevel.title}",
+                fontSize   = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color      = AppColors.Eco
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(AppColors.Dominio)
+                .clickable { onAchievementsClick() }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text       = if (hasClaimable) "🏆 Logros ●" else "🏆 Logros",
+                fontSize   = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color      = AppColors.Reversa
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121212)
+@Composable
+private fun CollectionShelfHeaderPreview() {
+    TrazoATrazoTheme {
+        CollectionShelfHeader(
+            collectorLevel = CollectorLevel(2, "Dibujante", "✏️", 50, com.example.trazoatrazo.domain.model.AchievementReward()),
+            hasClaimable = true,
+            onBack = {},
+            onAchievementsClick = {}
+        )
     }
 }
 

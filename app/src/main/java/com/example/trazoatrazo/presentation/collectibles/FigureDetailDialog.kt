@@ -1,30 +1,28 @@
 package com.example.trazoatrazo.presentation.collectibles
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.example.trazoatrazo.presentation.collectibles.FigureUiItem
 import com.example.trazoatrazo.ui.theme.AppColors
 
 /**
- * Ficha de una figura desbloqueada — se abre como diálogo superpuesto,
- * mismo criterio que [RecuerdoDialog] en `LetterContentScreen`: no
- * necesita ruta de navegación propia.
- *
- * Diseño básico por ahora; se piensa reutilizar más adelante en la
- * animación de apertura de cajas (v5.3) y en la tienda, así que vive en
- * `ui/components` y no dentro de `collectibles/`.
+ * Ficha de una figura desbloqueada — se abre como diálogo superpuesto.
  */
 @Composable
 fun FigureDetailDialog(
@@ -45,9 +43,33 @@ fun FigureDetailDialog(
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(figure.rarity.emoji, fontSize = 48.sp)
+                // Previsualización central (Imagen o Emoji) en círculo con resplandor de rareza
+                Box(
+                    modifier = Modifier
+                        .size(86.dp)
+                        .clip(CircleShape)
+                        .background(figure.rarity.color.copy(alpha = 0.2f))
+                        .border(2.dp, figure.rarity.color, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val imgRes = figure.imageRes
+                    val emoji = figure.iconEmoji ?: figure.rarity.emoji
+                    if (imgRes != null) {
+                        Image(
+                            painter = painterResource(id = imgRes),
+                            contentDescription = figure.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Text(text = emoji, fontSize = 42.sp)
+                    }
+                }
 
                 Text(
                     text       = figure.name,

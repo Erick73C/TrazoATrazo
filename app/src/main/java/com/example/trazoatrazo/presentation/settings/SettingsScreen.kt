@@ -32,10 +32,15 @@ import com.example.trazoatrazo.ui.background.SpecialParticleType
 import com.example.trazoatrazo.ui.theme.*
 import com.example.trazoatrazo.presentation.skins.SkinUiItem
 import com.example.trazoatrazo.presentation.skins.SkinsViewModel
+import com.example.trazoatrazo.ui.skin.LocalUiSkin
+import com.example.trazoatrazo.ui.skin.SkinAwareSurface
 import com.example.trazoatrazo.ui.skin.SkinRole
 import com.example.trazoatrazo.ui.skin.SkinnedSurface
 import com.example.trazoatrazo.ui.skin.UiSkin
-
+import com.example.trazoatrazo.ui.skin.skinAccent
+import com.example.trazoatrazo.ui.skin.skinMuted
+import com.example.trazoatrazo.ui.skin.skinText
+import com.example.trazoatrazo.ui.skin.skinTrack
 
 private data class EffectData(
     val emoji: String,
@@ -69,6 +74,8 @@ fun SettingsScreen(
         screenAnim.animateTo(1f, tween(600, easing = EaseOutCubic))
     }
 
+    val hasSkin = LocalUiSkin.current != UiSkin.DEFAULT
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -84,8 +91,13 @@ fun SettingsScreen(
                         alpha = screenAnim.value
                         translationY = (1f - screenAnim.value) * 15.dp.toPx()
                     },
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(32.dp)
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = if (hasSkin) 16.dp else 0.dp,
+                    bottom = if (hasSkin) 60.dp else 40.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(if (hasSkin) 32.dp else 24.dp)
             ) {
                 // ── SECCIÓN TEMAS ──
                 item {
@@ -100,14 +112,14 @@ fun SettingsScreen(
                     Text(
                         text = "Se desbloquean subiendo de nivel y con logros.",
                         fontSize = 11.sp,
-                        color = AppColors.Eco,
+                        color = skinMuted(AppColors.Eco),
                         modifier = Modifier.padding(start = 4.dp, top = 4.dp)
                     )
                     Spacer(Modifier.height(16.dp))
                     SkinRow(items = skinItems, onSkinSelect = skinsViewModel::selectSkin)
                 }
 
-                // ── SECCIÓN EFECTOS (REDISEÑO FINAL) ──
+                // ── SECCIÓN EFECTOS ──
                 item {
                     MinimalSectionHeader(title = "Fondo y Efectos", emoji = "✨")
                     Spacer(Modifier.height(16.dp))
@@ -128,7 +140,7 @@ fun SettingsScreen(
                         text = "Estilo de mensajes de Inicio",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = AppColors.Eco,
+                        color = skinMuted(AppColors.Eco),
                         modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
                     )
                     MessageStyleRow(
@@ -185,13 +197,13 @@ private fun MinimalSectionHeader(title: String, emoji: String) {
             text = title,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
-            color = AppColors.Reversa,
+            color = skinText(AppColors.Reversa),
             letterSpacing = (-0.5).sp
         )
     }
 }
 
-// ── REDISEÑO DE EFECTOS: DASHBOARD COMPACTO ──────────────────────────────────
+// ── DASHBOARD DE EFECTOS Y FONDO ───────────────────────────────────────────────
 
 @Composable
 private fun BackgroundEffectsSectionDashboard(
@@ -212,7 +224,6 @@ private fun BackgroundEffectsSectionDashboard(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        
         // 1. Partículas (Card Principal)
         ParticleCatalogCard(
             activeTypes = config.activeTypes,
@@ -228,12 +239,20 @@ private fun BackgroundEffectsSectionDashboard(
         )
 
         // 2. Lista de Efectos en una sola tarjeta elegante
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(AppColors.Sombra)
-                .padding(vertical = 8.dp)
+        SkinAwareSurface(
+            modifier = Modifier.fillMaxWidth(),
+            role = SkinRole.CONTAINER,
+            cornerRadius = 24.dp,
+            contentPadding = PaddingValues(vertical = 8.dp),
+            defaultLook = { mod, inner ->
+                Box(
+                    modifier = mod
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(AppColors.Sombra)
+                        .padding(vertical = 8.dp)
+                ) { inner() }
+            }
         ) {
             Column {
                 effects.forEachIndexed { index, effect ->
@@ -276,10 +295,10 @@ private fun EffectCompactRow(
                     text = effect.title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (effect.enabled) AppColors.Reversa else AppColors.Eco
+                    color = if (effect.enabled) skinText(AppColors.Reversa) else skinMuted(AppColors.Eco)
                 )
                 if (effect.enabled) {
-                    Text("Intensidad: ${(effect.intensity * 100).toInt()}%", fontSize = 10.sp, color = AppColors.Tecnica)
+                    Text("Intensidad: ${(effect.intensity * 100).toInt()}%", fontSize = 10.sp, color = skinAccent(AppColors.Tecnica))
                 }
             }
             BgToggle(checked = effect.enabled, onChecked = effect.onToggle)
@@ -295,27 +314,33 @@ private fun EffectCompactRow(
                     value = effect.intensity,
                     onValueChange = effect.onSlider,
                     colors = SliderDefaults.colors(
-                        thumbColor = AppColors.Tecnica,
-                        activeTrackColor = AppColors.Maldicion
+                        thumbColor = skinAccent(AppColors.Tecnica),
+                        activeTrackColor = skinAccent(AppColors.Maldicion)
                     )
                 )
             }
         }
         
         if (showDivider) {
-            HorizontalDivider(color = AppColors.Dominio.copy(alpha = 0.5f), thickness = 0.5.dp)
+            HorizontalDivider(color = skinTrack(AppColors.Dominio.copy(alpha = 0.5f)), thickness = 0.5.dp)
         }
     }
 }
 
-// ── COMPONENTES REVERTIDOS A FILAS (LazyRow) ────────────────────────────────
+// ── COMPONENTES EN FILAS (LazyRow) ───────────────────────────────────────────
 
 @Composable
 private fun ThemeRow(selectedTheme: AppTheme, onThemeSelect: (AppTheme) -> Unit) {
     val themes = AppTheme.entries.toList()
+    val hasSkin = LocalUiSkin.current != UiSkin.DEFAULT
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp)
+        contentPadding = PaddingValues(
+            start = 4.dp,
+            end = 4.dp,
+            top = if (hasSkin) 16.dp else 4.dp,
+            bottom = if (hasSkin) 8.dp else 4.dp
+        )
     ) {
         items(themes) { theme ->
             ThemeCard(
@@ -329,10 +354,38 @@ private fun ThemeRow(selectedTheme: AppTheme, onThemeSelect: (AppTheme) -> Unit)
 }
 
 @Composable
-private fun FontRow(selectedFont: AppFont, onFontSelect: (AppFont) -> Unit) {
+private fun SkinRow(items: List<SkinUiItem>, onSkinSelect: (UiSkin) -> Unit) {
+    val hasSkin = LocalUiSkin.current != UiSkin.DEFAULT
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp)
+        contentPadding = PaddingValues(
+            start = 4.dp,
+            end = 4.dp,
+            top = if (hasSkin) 16.dp else 4.dp,
+            bottom = if (hasSkin) 8.dp else 4.dp
+        )
+    ) {
+        items(items, key = { it.skin.id }) { item ->
+            SkinCard(
+                modifier = Modifier.width(160.dp),
+                item = item,
+                onClick = { onSkinSelect(item.skin) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FontRow(selectedFont: AppFont, onFontSelect: (AppFont) -> Unit) {
+    val hasSkin = LocalUiSkin.current != UiSkin.DEFAULT
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(
+            start = 4.dp,
+            end = 4.dp,
+            top = if (hasSkin) 16.dp else 4.dp,
+            bottom = if (hasSkin) 8.dp else 4.dp
+        )
     ) {
         items(AppFont.entries) { font ->
             FontCard(
@@ -347,9 +400,15 @@ private fun FontRow(selectedFont: AppFont, onFontSelect: (AppFont) -> Unit) {
 
 @Composable
 private fun MessageStyleRow(selectedStyle: MessageStyle, onStyleSelect: (MessageStyle) -> Unit) {
+    val hasSkin = LocalUiSkin.current != UiSkin.DEFAULT
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp)
+        contentPadding = PaddingValues(
+            start = 4.dp,
+            end = 4.dp,
+            top = if (hasSkin) 16.dp else 4.dp,
+            bottom = if (hasSkin) 8.dp else 4.dp
+        )
     ) {
         items(MessageStyle.entries) { style ->
             MessageStyleCard(
@@ -362,8 +421,7 @@ private fun MessageStyleRow(selectedStyle: MessageStyle, onStyleSelect: (Message
     }
 }
 
-// ── CARDS INDIVIDUALES (ESTILO LIMPIO) ────────────────────────────────────────
-
+// ──CARDS INDIVIDUALES  ───────────────────────────
 @Composable
 private fun ThemeCard(modifier: Modifier, theme: AppTheme, isSelected: Boolean, onClick: () -> Unit) {
     val scheme = remember(theme) { themeColorSchemeFor(theme) }
@@ -380,8 +438,8 @@ private fun ThemeCard(modifier: Modifier, theme: AppTheme, isSelected: Boolean, 
                 )
             )
             .border(
-                2.5.dp, 
-                if (isSelected) scheme.tecnica else Color.White.copy(alpha = 0.1f), 
+                2.5.dp,
+                if (isSelected) scheme.tecnica else Color.White.copy(alpha = 0.1f),
                 RoundedCornerShape(24.dp)
             )
             .clickWithSound(onClick = onClick)
@@ -391,16 +449,87 @@ private fun ThemeCard(modifier: Modifier, theme: AppTheme, isSelected: Boolean, 
             Text(theme.emoji, fontSize = 28.sp)
             Spacer(Modifier.weight(1f))
             Text(
-                theme.displayName, 
-                fontSize = 15.sp, 
-                fontWeight = FontWeight.ExtraBold, 
+                theme.displayName,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = Color.White
             )
             Text(
-                theme.description, 
-                fontSize = 10.sp, 
-                color = Color.White.copy(alpha = 0.7f), 
-                maxLines = 1, 
+                theme.description,
+                fontSize = 10.sp,
+                color = Color.White.copy(alpha = 0.7f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun SkinCard(modifier: Modifier, item: SkinUiItem, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    val handleClick = { if (item.isUnlocked) onClick() }
+
+    SkinAwareSurface(
+        modifier = modifier,
+        role = SkinRole.ACTION,
+        contentHeight = 170.dp,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(14.dp),
+        onClick = if (item.isUnlocked) handleClick else null,
+        defaultLook = { mod, inner ->
+            Column(
+                modifier = mod
+                    .height(170.dp)
+                    .clip(shape)
+                    .background(AppColors.Sombra)
+                    .border(
+                        2.5.dp,
+                        if (item.isSelected) AppColors.Tecnica else Color.White.copy(alpha = 0.1f),
+                        shape
+                    )
+                    .then(if (item.isUnlocked) Modifier.clickWithSound(onClick = handleClick) else Modifier)
+                    .padding(14.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) { inner() }
+            }
+        }
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Vista previa real del skin (atenuada si está bloqueado)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .alpha(if (item.isUnlocked) 1f else 0.4f),
+                contentAlignment = Alignment.Center
+            ) {
+                SkinnedSurface(
+                    skin = item.skin,
+                    role = SkinRole.FEATURED,
+                    cornerRadius = 12.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(if (item.isUnlocked) item.skin.emoji else "🔒", fontSize = 22.sp)
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            Text(
+                item.skin.displayName,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = skinText(AppColors.Reversa)
+            )
+            Text(
+                text = when {
+                    !item.isUnlocked -> "🔒 ${item.unlockHint}"
+                    item.isSelected  -> "En uso"
+                    else             -> "Toca para usar"
+                },
+                fontSize = 10.sp,
+                color = skinMuted(AppColors.Eco),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -409,17 +538,30 @@ private fun ThemeCard(modifier: Modifier, theme: AppTheme, isSelected: Boolean, 
 
 @Composable
 private fun FontCard(modifier: Modifier, font: AppFont, isSelected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .height(85.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(AppColors.Sombra)
-            .border(2.dp, if (isSelected) AppColors.Tecnica else Color.Transparent, RoundedCornerShape(20.dp))
-            .clickWithSound(onClick = onClick)
-            .padding(14.dp),
-        contentAlignment = Alignment.CenterStart
+    SkinAwareSurface(
+        modifier = modifier,
+        role = SkinRole.ACTION,
+        contentHeight = 85.dp,
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(14.dp),
+        onClick = onClick,
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .height(85.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(AppColors.Sombra)
+                    .border(2.dp, if (isSelected) AppColors.Tecnica else Color.Transparent, RoundedCornerShape(20.dp))
+                    .clickWithSound(onClick = onClick)
+                    .padding(14.dp),
+                contentAlignment = Alignment.CenterStart
+            ) { inner() }
+        }
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(font.emoji, fontSize = 24.sp)
             Spacer(Modifier.width(14.dp))
             Column {
@@ -428,13 +570,13 @@ private fun FontCard(modifier: Modifier, font: AppFont, isSelected: Boolean, onC
                     fontFamily = fontFamilyFor(font), 
                     fontSize = 17.sp, 
                     fontWeight = FontWeight.Bold, 
-                    color = AppColors.Reversa,
+                    color = skinText(AppColors.Reversa),
                     maxLines = 1
                 )
                 Text(
                     text = font.description, 
                     fontSize = 10.sp, 
-                    color = AppColors.Eco,
+                    color = skinMuted(AppColors.Eco),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -445,21 +587,38 @@ private fun FontCard(modifier: Modifier, font: AppFont, isSelected: Boolean, onC
 
 @Composable
 private fun MessageStyleCard(modifier: Modifier, style: MessageStyle, isSelected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .height(50.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.Sombra)
-            .border(2.dp, if (isSelected) AppColors.Tecnica else Color.Transparent, RoundedCornerShape(12.dp))
-            .clickWithSound(onClick = onClick)
-            .padding(12.dp),
-        contentAlignment = Alignment.Center
+    SkinAwareSurface(
+        modifier = modifier,
+        role = SkinRole.ACTION,
+        contentHeight = 50.dp,
+        cornerRadius = 12.dp,
+        contentPadding = PaddingValues(12.dp),
+        onClick = onClick,
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AppColors.Sombra)
+                    .border(2.dp, if (isSelected) AppColors.Tecnica else Color.Transparent, RoundedCornerShape(12.dp))
+                    .clickWithSound(onClick = onClick)
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center
+            ) { inner() }
+        }
     ) {
-        Text(style.displayName, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (isSelected) AppColors.Reversa else AppColors.Eco)
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                style.displayName, 
+                fontSize = 12.sp, 
+                fontWeight = FontWeight.Medium, 
+                color = skinText(if (isSelected) AppColors.Reversa else AppColors.Eco)
+            )
+        }
     }
 }
 
-// ── COMPONENTES AUXILIARES ───────────────────────────────────────────────────
+// ── COMPONENTES AUXILIARES DE EFECTOS Y AJUSTES ───────────────────────────────
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -477,56 +636,86 @@ private fun ParticleCatalogCard(
 ) {
     val cardAlpha by animateFloatAsState(if (enabled) 1f else 0.5f, label = "cardAlpha")
 
-    Column(
+    SkinAwareSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = cardAlpha }
-            .clip(RoundedCornerShape(24.dp))
-            .background(AppColors.Sombra)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            .graphicsLayer { alpha = cardAlpha },
+        role = SkinRole.CONTAINER,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(16.dp),
+        defaultLook = { mod, inner ->
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(AppColors.Maldicion.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) { Text("🌌", fontSize = 20.sp) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Partículas", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-                Text("Estilo y comportamiento", fontSize = 11.sp, color = AppColors.Eco)
-            }
-            BgToggle(checked = enabled, onChecked = onToggle)
-        }
-
-        if (enabled) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Brillo", fontSize = 11.sp, color = AppColors.Eco, modifier = Modifier.width(70.dp))
-                    Slider(value = intensity, onValueChange = onSlider, colors = SliderDefaults.colors(thumbColor = AppColors.Tecnica, activeTrackColor = AppColors.Maldicion))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tamaño", fontSize = 11.sp, color = AppColors.Eco, modifier = Modifier.width(70.dp))
-                    Slider(value = particleSize, onValueChange = onSizeSlider, valueRange = 0.5f..2.5f, colors = SliderDefaults.colors(thumbColor = AppColors.KiEspiritual, activeTrackColor = AppColors.Maldicion))
-                }
-            }
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = mod
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(AppColors.Sombra)
+                    .padding(16.dp)
             ) {
-                SpecialParticleType.entries.forEach { type ->
-                    val isSelected = activeTypes.contains(type)
-                    ParticleCatalogItem(type = type, isSelected = isSelected, onClick = { onTypeClick(type) })
+                inner()
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(40.dp).clip(CircleShape).background(skinAccent(AppColors.Maldicion).copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) { Text("🌌", fontSize = 20.sp) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Partículas", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = skinText(AppColors.Reversa))
+                    Text("Estilo y comportamiento", fontSize = 11.sp, color = skinMuted(AppColors.Eco))
                 }
+                BgToggle(checked = enabled, onChecked = onToggle)
             }
 
-            if (activeTypes.contains(SpecialParticleType.EMOJI)) {
-                EmojiCustomizer(
-                    emojis = emojiParticles,
-                    onEmojisChange = onEmojiParticlesChange
-                )
+            if (enabled) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Brillo", fontSize = 11.sp, color = skinMuted(AppColors.Eco), modifier = Modifier.width(70.dp))
+                        Slider(
+                            value = intensity, 
+                            onValueChange = onSlider, 
+                            colors = SliderDefaults.colors(
+                                thumbColor = skinAccent(AppColors.Tecnica), 
+                                activeTrackColor = skinAccent(AppColors.Maldicion)
+                            )
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Tamaño", fontSize = 11.sp, color = skinMuted(AppColors.Eco), modifier = Modifier.width(70.dp))
+                        Slider(
+                            value = particleSize, 
+                            onValueChange = onSizeSlider, 
+                            valueRange = 0.5f..2.5f, 
+                            colors = SliderDefaults.colors(
+                                thumbColor = skinAccent(AppColors.KiEspiritual), 
+                                activeTrackColor = skinAccent(AppColors.Maldicion)
+                            )
+                        )
+                    }
+                }
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SpecialParticleType.entries.forEach { type ->
+                        val isSelected = activeTypes.contains(type)
+                        ParticleCatalogItem(type = type, isSelected = isSelected, onClick = { onTypeClick(type) })
+                    }
+                }
+
+                if (activeTypes.contains(SpecialParticleType.EMOJI)) {
+                    EmojiCustomizer(
+                        emojis = emojiParticles,
+                        onEmojisChange = onEmojiParticlesChange
+                    )
+                }
             }
         }
     }
@@ -543,7 +732,7 @@ private fun EmojiCustomizer(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(AppColors.Dominio.copy(alpha = 0.3f))
+            .background(skinTrack(AppColors.Dominio).copy(alpha = 0.3f))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -551,7 +740,7 @@ private fun EmojiCustomizer(
             "Emojis Personalizados",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = AppColors.Tecnica
+            color = skinAccent(AppColors.Tecnica)
         )
 
         Row(
@@ -563,13 +752,13 @@ private fun EmojiCustomizer(
                 value = textValue,
                 onValueChange = { if (it.length <= 2) textValue = it },
                 modifier = Modifier.weight(1f).height(48.dp),
-                placeholder = { Text("Añadir emoji...", fontSize = 12.sp, color = AppColors.Eco) },
+                placeholder = { Text("Añadir emoji...", fontSize = 12.sp, color = skinMuted(AppColors.Eco)) },
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = AppColors.Sombra,
-                    unfocusedContainerColor = AppColors.Sombra,
-                    focusedTextColor = AppColors.Reversa,
-                    unfocusedTextColor = AppColors.Reversa,
-                    cursorColor = AppColors.Tecnica,
+                    focusedContainerColor = skinTrack(AppColors.Sombra),
+                    unfocusedContainerColor = skinTrack(AppColors.Sombra),
+                    focusedTextColor = skinText(AppColors.Reversa),
+                    unfocusedTextColor = skinText(AppColors.Reversa),
+                    cursorColor = skinAccent(AppColors.Tecnica),
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent
                 ),
@@ -584,9 +773,9 @@ private fun EmojiCustomizer(
                         textValue = ""
                     }
                 },
-                modifier = Modifier.size(48.dp).background(AppColors.Maldicion, RoundedCornerShape(8.dp))
+                modifier = Modifier.size(48.dp).background(skinAccent(AppColors.Maldicion), RoundedCornerShape(8.dp))
             ) {
-                Text("+", color = AppColors.Sombra, fontWeight = FontWeight.Bold)
+                Text("+", color = skinText(AppColors.Sombra), fontWeight = FontWeight.Bold)
             }
         }
 
@@ -601,7 +790,7 @@ private fun EmojiCustomizer(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(AppColors.Sombra)
+                        .background(skinTrack(AppColors.Sombra))
                         .clickable {
                             val newList = emojis.toMutableList().apply { removeAt(index) }
                             onEmojisChange(newList)
@@ -622,8 +811,9 @@ private fun EmojiCustomizer(
 
 @Composable
 private fun ParticleCatalogItem(type: SpecialParticleType, isSelected: Boolean, onClick: () -> Unit) {
-    val bgColor by animateColorAsState(if (isSelected) AppColors.Maldicion.copy(alpha = 0.25f) else AppColors.Dominio)
-    val borderColor by animateColorAsState(if (isSelected) AppColors.Maldicion else Color.Transparent)
+    val accent = skinAccent(AppColors.Maldicion)
+    val bgColor by animateColorAsState(if (isSelected) accent.copy(alpha = 0.25f) else skinTrack(AppColors.Dominio))
+    val borderColor by animateColorAsState(if (isSelected) accent else Color.Transparent)
 
     Column(
         modifier = Modifier
@@ -637,7 +827,14 @@ private fun ParticleCatalogItem(type: SpecialParticleType, isSelected: Boolean, 
     ) {
         Text(type.emoji, fontSize = 22.sp)
         Spacer(Modifier.height(4.dp))
-        Text(type.displayName, fontSize = 8.sp, color = if (isSelected) AppColors.Reversa else AppColors.Eco, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            type.displayName, 
+            fontSize = 8.sp, 
+            color = if (isSelected) skinText(AppColors.Reversa) else skinMuted(AppColors.Eco), 
+            textAlign = TextAlign.Center, 
+            maxLines = 1, 
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -652,79 +849,96 @@ private fun AudioSettingsSection(
 ) {
     val cardAlpha by animateFloatAsState(if (enabled) 1f else 0.5f, label = "audioAlpha")
 
-    Column(
+    SkinAwareSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(AppColors.Sombra)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            .graphicsLayer { alpha = cardAlpha },
+        role = SkinRole.CONTAINER,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(16.dp),
+        defaultLook = { mod, inner ->
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(AppColors.Tecnica.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) { Text("🎵", fontSize = 20.sp) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Efectos de Sonido", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-                Text("Sonidos al interactuar", fontSize = 11.sp, color = AppColors.Eco)
-            }
-            BgToggle(checked = enabled, onChecked = onToggle)
-        }
-
-        if (enabled) {
-            Column {
-                Text("Volumen: $volume%", fontSize = 11.sp, color = AppColors.Eco)
-                Slider(
-                    value = volume.toFloat(),
-                    onValueChange = { onVolumeChange(it.toInt()) },
-                    valueRange = 0f..100f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = AppColors.Tecnica,
-                        activeTrackColor = AppColors.Maldicion
-                    )
-                )
-            }
-
-            Text("Tipo de Sonido", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-            
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = mod
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(AppColors.Sombra)
+                    .padding(16.dp)
             ) {
-                items(SoundType.entries) { type ->
-                    val isSelected = type == selectedType
-                    val bgColor by animateColorAsState(if (isSelected) AppColors.Maldicion.copy(alpha = 0.25f) else AppColors.Dominio)
-                    val borderColor by animateColorAsState(if (isSelected) AppColors.Maldicion else Color.Transparent)
+                inner()
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(40.dp).clip(CircleShape).background(skinAccent(AppColors.Tecnica).copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) { Text("🎵", fontSize = 20.sp) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Efectos de Sonido", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = skinText(AppColors.Reversa))
+                    Text("Sonidos al interactuar", fontSize = 11.sp, color = skinMuted(AppColors.Eco))
+                }
+                BgToggle(checked = enabled, onChecked = onToggle)
+            }
 
-                    Column(
-                        modifier = Modifier
-                            .width(100.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(bgColor)
-                            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
-                            .clickWithSound(onClick = { onTypeSelect(type) })
-                            .padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = when(type) {
-                                SoundType.SYSTEM -> "📱"
-                                SoundType.MINECRAFT_CLICK -> "⛏️"
-                                SoundType.TELEPORT1_CW1OT9L -> "✨"
-                            }, 
-                            fontSize = 20.sp
+            if (enabled) {
+                Column {
+                    Text("Volumen: $volume%", fontSize = 11.sp, color = skinMuted(AppColors.Eco))
+                    Slider(
+                        value = volume.toFloat(),
+                        onValueChange = { onVolumeChange(it.toInt()) },
+                        valueRange = 0f..100f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = skinAccent(AppColors.Tecnica),
+                            activeTrackColor = skinAccent(AppColors.Maldicion)
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = type.name.lowercase().replace("_", " ").capitalize(),
-                            fontSize = 8.sp,
-                            color = if (isSelected) AppColors.Reversa else AppColors.Eco,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    )
+                }
+
+                Text("Tipo de Sonido", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = skinText(AppColors.Reversa))
+                
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(SoundType.entries) { type ->
+                        val isSelected = type == selectedType
+                        val accent = skinAccent(AppColors.Maldicion)
+                        val bgColor by animateColorAsState(if (isSelected) accent.copy(alpha = 0.25f) else skinTrack(AppColors.Dominio))
+                        val borderColor by animateColorAsState(if (isSelected) accent else Color.Transparent)
+
+                        Column(
+                            modifier = Modifier
+                                .width(100.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(bgColor)
+                                .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+                                .clickWithSound(onClick = { onTypeSelect(type) })
+                                .padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = when(type) {
+                                    SoundType.SYSTEM -> "📱"
+                                    SoundType.MINECRAFT_CLICK -> "⛏️"
+                                    SoundType.TELEPORT1_CW1OT9L -> "✨"
+                                }, 
+                                fontSize = 20.sp
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = type.name.lowercase().replace("_", " ").capitalize(),
+                                fontSize = 8.sp,
+                                color = if (isSelected) skinText(AppColors.Reversa) else skinMuted(AppColors.Eco),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -734,24 +948,42 @@ private fun AudioSettingsSection(
 
 @Composable
 private fun SpeedSliderCard(speed: Float, onSlider: (Float) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppColors.Sombra).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🌀", fontSize = 22.sp)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text("Velocidad Global", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-                Text("Ritmo de la animación", fontSize = 11.sp, color = AppColors.Eco)
+    SkinAwareSurface(
+        modifier = Modifier.fillMaxWidth(),
+        role = SkinRole.CONTAINER,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(16.dp),
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(AppColors.Sombra)
+                    .padding(16.dp)
+            ) {
+                inner()
             }
         }
-        Slider(
-            value = speed, 
-            onValueChange = onSlider, 
-            valueRange = 0.25f..2.0f,
-            colors = SliderDefaults.colors(thumbColor = AppColors.Tecnica, activeTrackColor = AppColors.Maldicion)
-        )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🌀", fontSize = 22.sp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text("Velocidad Global", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = skinText(AppColors.Reversa))
+                    Text("Ritmo de la animación", fontSize = 11.sp, color = skinMuted(AppColors.Eco))
+                }
+            }
+            Slider(
+                value = speed, 
+                onValueChange = onSlider, 
+                valueRange = 0.25f..2.0f,
+                colors = SliderDefaults.colors(
+                    thumbColor = skinAccent(AppColors.Tecnica), 
+                    activeTrackColor = skinAccent(AppColors.Maldicion)
+                )
+            )
+        }
     }
 }
 
@@ -763,9 +995,9 @@ private fun BgToggle(checked: Boolean, onChecked: (Boolean) -> Unit) {
         onCheckedChange = { click() },
         colors = SwitchDefaults.colors(
             checkedThumbColor = Color.White,
-            checkedTrackColor = AppColors.Maldicion,
-            uncheckedThumbColor = AppColors.Eco,
-            uncheckedTrackColor = AppColors.Dominio
+            checkedTrackColor = skinAccent(AppColors.Maldicion),
+            uncheckedThumbColor = skinMuted(AppColors.Eco),
+            uncheckedTrackColor = skinTrack(AppColors.Dominio)
         )
     )
 }
@@ -777,43 +1009,57 @@ private fun SystemSettingsSection(
     uiTransparency: Float,
     onUiTransparencyChange: (Float) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(AppColors.Sombra)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("📱", fontSize = 22.sp)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Modo Inmersivo", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-                Text("Ocultar barras de sistema", fontSize = 11.sp, color = AppColors.Eco)
+    SkinAwareSurface(
+        modifier = Modifier.fillMaxWidth(),
+        role = SkinRole.CONTAINER,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(16.dp),
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(AppColors.Sombra)
+                    .padding(16.dp)
+            ) {
+                inner()
             }
-            BgToggle(checked = immersiveMode, onChecked = onImmersiveModeChange)
         }
-
-        HorizontalDivider(color = AppColors.Dominio.copy(alpha = 0.5f), thickness = 0.5.dp)
-
-        Column {
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("✨", fontSize = 22.sp)
+                Text("📱", fontSize = 22.sp)
                 Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("Transparencia UI", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppColors.Reversa)
-                    Text("Modo Cristal: ${(uiTransparency * 100).toInt()}%", fontSize = 11.sp, color = AppColors.Eco)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Modo Inmersivo", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = skinText(AppColors.Reversa))
+                    Text("Ocultar barras de sistema", fontSize = 11.sp, color = skinMuted(AppColors.Eco))
                 }
+                BgToggle(checked = immersiveMode, onChecked = onImmersiveModeChange)
             }
-            Slider(
-                value = uiTransparency,
-                onValueChange = onUiTransparencyChange,
-                colors = SliderDefaults.colors(
-                    thumbColor = AppColors.Tecnica,
-                    activeTrackColor = AppColors.Maldicion
+
+            HorizontalDivider(color = skinTrack(AppColors.Dominio.copy(alpha = 0.5f)), thickness = 0.5.dp)
+
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("✨", fontSize = 22.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Transparencia UI", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = skinText(AppColors.Reversa))
+                        Text("Modo Cristal: ${(uiTransparency * 100).toInt()}%", fontSize = 11.sp, color = skinMuted(AppColors.Eco))
+                    }
+                }
+                Slider(
+                    value = uiTransparency,
+                    onValueChange = onUiTransparencyChange,
+                    colors = SliderDefaults.colors(
+                        thumbColor = skinAccent(AppColors.Tecnica),
+                        activeTrackColor = skinAccent(AppColors.Maldicion)
+                    )
                 )
-            )
+            }
         }
     }
 }
@@ -824,9 +1070,9 @@ private fun ResetBackgroundButton(onClick: () -> Unit) {
         onClick = soundClick { onClick() },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = AppColors.Dominio)
+        colors = ButtonDefaults.buttonColors(containerColor = skinTrack(AppColors.Dominio))
     ) {
-        Text("Restaurar defaults del tema", color = AppColors.Eco, fontSize = 12.sp)
+        Text("Restaurar defaults del tema", color = skinMuted(AppColors.Eco), fontSize = 12.sp)
     }
 }
 
@@ -835,88 +1081,38 @@ private fun SettingsHeader(onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().padding(top = 52.dp, start = 20.dp, end = 20.dp, bottom = 16.dp)) {
         IconButton(
             onClick = soundClick { onBack() }, 
-            modifier = Modifier.align(Alignment.CenterStart).clip(RoundedCornerShape(12.dp)).background(AppColors.Sombra)
+            modifier = Modifier.align(Alignment.CenterStart).clip(RoundedCornerShape(12.dp)).background(skinTrack(AppColors.Sombra))
         ) {
-            Text("←", color = AppColors.Reversa)
+            Text("←", color = skinText(AppColors.Reversa))
         }
-        Text("Ajustes", modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = AppColors.Reversa)
+        Text("Ajustes", modifier = Modifier.align(Alignment.Center), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = skinText(AppColors.Reversa))
     }
 }
 
-@Composable
-private fun SkinRow(items: List<SkinUiItem>, onSkinSelect: (UiSkin) -> Unit) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp)
-    ) {
-        items(items, key = { it.skin.id }) { item ->
-            SkinCard(
-                modifier = Modifier.width(160.dp),
-                item = item,
-                onClick = { onSkinSelect(item.skin) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SkinCard(modifier: Modifier, item: SkinUiItem, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        modifier = modifier
-            .height(170.dp)
-            .clip(shape)
-            .background(AppColors.Sombra)
-            .border(
-                2.5.dp,
-                if (item.isSelected) AppColors.Tecnica else Color.White.copy(alpha = 0.1f),
-                shape
-            )
-            .then(if (item.isUnlocked) Modifier.clickWithSound(onClick = onClick) else Modifier)
-            .padding(14.dp)
-    ) {
-        // Vista previa real del skin (atenuada si está bloqueado)
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .alpha(if (item.isUnlocked) 1f else 0.4f),
-            contentAlignment = Alignment.Center
-        ) {
-            SkinnedSurface(
-                skin = item.skin,
-                role = SkinRole.FEATURED,
-                cornerRadius = 12.dp,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Text(if (item.isUnlocked) item.skin.emoji else "🔒", fontSize = 22.sp)
-            }
-        }
-
-        Spacer(Modifier.height(6.dp))
-        Text(
-            item.skin.displayName,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = AppColors.Reversa
-        )
-        Text(
-            text = when {
-                !item.isUnlocked -> "🔒 ${item.unlockHint}"
-                item.isSelected  -> "En uso"
-                else             -> "Toca para usar"
-            },
-            fontSize = 10.sp,
-            color = AppColors.Eco,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
 @Composable
 private fun ComingSoonCard() {
-    Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppColors.Sombra.copy(alpha = 0.5f)).padding(20.dp)) {
-        Text("Próximamente: Sonidos, Notificaciones y más...", fontSize = 11.sp, color = AppColors.Eco, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    SkinAwareSurface(
+        modifier = Modifier.fillMaxWidth(),
+        role = SkinRole.CONTAINER,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(20.dp),
+        defaultLook = { mod, inner ->
+            Box(
+                modifier = mod
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(AppColors.Sombra.copy(alpha = 0.5f))
+                    .padding(20.dp)
+            ) { inner() }
+        }
+    ) {
+        Text(
+            "Próximamente: Sonidos, Notificaciones y más...", 
+            fontSize = 11.sp, 
+            color = skinMuted(AppColors.Eco), 
+            textAlign = TextAlign.Center, 
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

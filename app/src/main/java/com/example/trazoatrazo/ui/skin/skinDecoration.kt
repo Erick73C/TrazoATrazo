@@ -1,6 +1,14 @@
 package com.example.trazoatrazo.ui.skin
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -10,7 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.trazoatrazo.ui.theme.TrazoATrazoTheme
 
 /**
  * Dibuja SOLO el personaje del Super Tema activo, asomando por el borde de un
@@ -124,17 +134,24 @@ private fun DrawScope.drawCatDogCharacter(
     val catY = -5.dp.toPx()
     val catRadius = if (role == SkinRole.ACTION) 8.dp.toPx() else 11.dp.toPx()
 
-    drawCircle(skin.detailPrimary, catRadius, Offset(catCenterX, catY))
-    drawCircle(skin.strokeColor, catRadius, Offset(catCenterX, catY), style = Stroke(strokePx))
-    listOf(catCenterX - 6.dp.toPx(), catCenterX + 2.dp.toPx()).forEach { ex ->
+    // 1. Orejitas de Gato (dibujadas primero para que la base quede limpia bajo la cabeza)
+    listOf(-1, 1).forEach { dir ->
+        val earBaseX = catCenterX + (dir * 3.5.dp.toPx())
+        val earTipX = catCenterX + (dir * 5.dp.toPx())
         catEarPath.reset()
-        catEarPath.moveTo(ex, catY - 4.dp.toPx())
-        catEarPath.lineTo(ex + 4.dp.toPx(), catY - 12.dp.toPx())
-        catEarPath.lineTo(ex + 7.dp.toPx(), catY - 2.dp.toPx())
+        catEarPath.moveTo(earBaseX - (dir * 4.5.dp.toPx()), catY - catRadius * 0.4f)
+        catEarPath.lineTo(earTipX, catY - catRadius - 6.dp.toPx())
+        catEarPath.lineTo(earBaseX + (dir * 2.5.dp.toPx()), catY - catRadius * 0.85f)
         catEarPath.close()
         drawPath(catEarPath, skin.detailPrimary)
         drawPath(catEarPath, skin.strokeColor, style = Stroke(strokePx))
     }
+
+    // Cabeza de Gato
+    drawCircle(skin.detailPrimary, catRadius, Offset(catCenterX, catY))
+    drawCircle(skin.strokeColor, catRadius, Offset(catCenterX, catY), style = Stroke(strokePx))
+
+    // Carita de Gato (ojos y hociquito)
     drawCircle(skin.strokeColor, 1.2.dp.toPx(), Offset(catCenterX - 3.5.dp.toPx(), catY - 1.dp.toPx()))
     drawCircle(skin.strokeColor, 1.2.dp.toPx(), Offset(catCenterX + 3.5.dp.toPx(), catY - 1.dp.toPx()))
     drawCircle(Color(0xFF7C2D12), 1.dp.toPx(), Offset(catCenterX, catY + 2.dp.toPx()))
@@ -145,19 +162,42 @@ private fun DrawScope.drawCatDogCharacter(
         val dogY = -5.dp.toPx()
         val dogRadius = if (role == SkinRole.ACTION) 8.dp.toPx() else 11.dp.toPx()
 
-        drawCircle(skin.detailSecondary, dogRadius, Offset(dogCenterX, dogY))
-        drawCircle(skin.strokeColor, dogRadius, Offset(dogCenterX, dogY), style = Stroke(strokePx))
-        listOf(dogCenterX - 9.dp.toPx(), dogCenterX + 3.dp.toPx()).forEach { ex ->
+        // 1. Orejas caídas y redondeadas de Perro (asomadas en los laterales)
+        listOf(-1, 1).forEach { dir ->
             dogEarPath.reset()
-            dogEarPath.moveTo(ex, dogY - 3.dp.toPx())
-            dogEarPath.lineTo(ex + 6.dp.toPx(), dogY + 7.dp.toPx())
-            dogEarPath.lineTo(ex + 1.dp.toPx(), dogY + 8.dp.toPx())
+            val topAttachX = dogCenterX + (dir * 4.dp.toPx())
+            val topAttachY = dogY - 8.dp.toPx()
+            val tipX = dogCenterX + (dir * 14.dp.toPx())
+            val tipY = dogY + 3.dp.toPx()
+            val bottomAttachX = dogCenterX + (dir * 6.dp.toPx())
+            val bottomAttachY = dogY + 3.dp.toPx()
+
+            dogEarPath.moveTo(topAttachX, topAttachY)
+            // Curva exterior suave hacia la punta redondeada
+            dogEarPath.quadraticTo(
+                dogCenterX + (dir * 17.dp.toPx()), dogY - 3.dp.toPx(),
+                tipX, tipY
+            )
+            // Curva inferior redondeada volviendo a la cara
+            dogEarPath.quadraticTo(
+                dogCenterX + (dir * 10.dp.toPx()), dogY + 7.dp.toPx(),
+                bottomAttachX, bottomAttachY
+            )
             dogEarPath.close()
+
             drawPath(dogEarPath, Color(0xFF3B82F6))
             drawPath(dogEarPath, skin.strokeColor, style = Stroke(strokePx))
         }
-        drawCircle(Color.White, 3.5.dp.toPx(), Offset(dogCenterX, dogY + 2.dp.toPx()))
-        drawCircle(skin.strokeColor, 1.5.dp.toPx(), Offset(dogCenterX, dogY + 1.5.dp.toPx()))
+
+        // Cabeza de Perro
+        drawCircle(skin.detailSecondary, dogRadius, Offset(dogCenterX, dogY))
+        drawCircle(skin.strokeColor, dogRadius, Offset(dogCenterX, dogY), style = Stroke(strokePx))
+
+        // Carita de Perro (DOS ojos: parche blanco en ojo izquierdo + pupilas + nariz)
+        drawCircle(Color.White, 3.5.dp.toPx(), Offset(dogCenterX - 3.5.dp.toPx(), dogY - 1.dp.toPx()))
+        drawCircle(skin.strokeColor, 1.2.dp.toPx(), Offset(dogCenterX - 3.5.dp.toPx(), dogY - 1.dp.toPx()))
+        drawCircle(skin.strokeColor, 1.2.dp.toPx(), Offset(dogCenterX + 3.5.dp.toPx(), dogY - 1.dp.toPx()))
+        drawCircle(skin.strokeColor, 1.5.dp.toPx(), Offset(dogCenterX, dogY + 2.dp.toPx()))
     }
 
     // Patitas asomando por abajo (solo en tarjetas grandes)
@@ -242,4 +282,36 @@ private fun DrawScope.drawHeartShape(path: Path, center: Offset, size: Float, co
     path.cubicTo(cx + size * 1.4f, cy + size * 0.5f, cx + size, cy - size * 0.6f, cx, cy + size * 0.4f)
     path.close()
     drawPath(path, color)
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF3F4F6)
+@Composable
+fun CatDogSkinPreview() {
+    TrazoATrazoTheme {
+        CompositionLocalProvider(LocalUiSkin provides UiSkin.CAT_DOG) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 32.dp, bottom = 16.dp, start = 16.dp, end = 16.dp)
+                    .fillMaxWidth()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = UiSkin.CAT_DOG.bodyColor,
+                    modifier = Modifier
+                        .skinDecoration(role = SkinRole.FEATURED)
+                        .fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier.padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "🐾 Skin Cat & Dog (Gato y Perro) 🐾",
+                            color = UiSkin.CAT_DOG.contentColor
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
