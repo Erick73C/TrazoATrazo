@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,7 +53,8 @@ fun FigureDetailDialog(
                         .size(86.dp)
                         .clip(CircleShape)
                         .background(figure.rarity.color.copy(alpha = 0.2f))
-                        .border(2.dp, figure.rarity.color, CircleShape),
+                        .border(if (progress.isMastered) 3.dp else 2.dp,
+                            if (progress.isMastered) Color(0xFFFFD700) else figure.rarity.color, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     val imgRes = figure.imageRes
@@ -101,10 +103,15 @@ fun FigureDetailDialog(
 
                 Spacer(Modifier.height(4.dp))
 
-                Text(
-                    text     = "⭐".repeat(progress.starLevel) + "☆".repeat(5 - progress.starLevel),
-                    fontSize = 16.sp
+                StarRatingBar(
+                    starLevel = progress.starLevel,
+                    starSize = 18.sp,
+                    isUnlocked = true
                 )
+
+                if (progress.isMastered) {
+                    Text("👑 ¡Maestría!", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFD700))
+                }
 
                 Text(
                     text     = "Obtenida ${progress.timesObtained} ${if (progress.timesObtained == 1) "vez" else "veces"}",

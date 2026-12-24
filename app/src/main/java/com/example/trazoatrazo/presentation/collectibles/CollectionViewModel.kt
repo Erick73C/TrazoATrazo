@@ -32,6 +32,11 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
     private val repository = CollectionRepository(
         PixelArtDatabase.getInstance(application).figureInventoryDao()
     )
+
+    init {
+        viewModelScope.launch { repository.syncVariantUnlocks() }
+    }
+
     private val usagePrefs = AppUsagePreferences(application)
 
     private val _figureGranted = MutableStateFlow<FigureGrantedEvent?>(null)

@@ -104,6 +104,7 @@ class BoxViewModel(application: Application) : AndroidViewModel(application) {
             achievementsPrefs.increment(AchievementMetric.BOXES_OPENED)
 
             _openingState.value = BoxOpeningState.Opening(box)
+            kotlinx.coroutines.delay(2000)
 
             val results = (0 until box.figuresPerOpening).mapNotNull {
                 val rarity = drawRarity(box)

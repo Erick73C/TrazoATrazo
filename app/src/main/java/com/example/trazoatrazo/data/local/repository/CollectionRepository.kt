@@ -27,9 +27,12 @@ class CollectionRepository(private val dao: FigureInventoryDao) {
      * sin tener que volver a comparar el progreso antes/después por su cuenta.
      */
     data class ObtainResult(
-        val progress:      FigureProgress,
-        val wasNewFigure:  Boolean,   // true si esta llamada la desbloqueó (era la primera vez)
-        val justMastered:  Boolean    // true si esta llamada la llevó a MAX_STARS
+        val progress:            FigureProgress,   // progreso que cambió (la base o la variante)
+        val wasNewFigure:        Boolean,
+        val justMastered:        Boolean,          // la base llegó a MAX_STARS en esta llamada
+        val unlockedVariant:     FigureVariant? = null, // variante desbloqueada en esta llamada
+        val feedsVariant:        Boolean = false,  // el duplicado fue a la variante (la base ya era maestra)
+        val variantJustMastered: Boolean = false   // la variante llegó a MAX_STARS en esta llamada
     )
 
     // ── Lectura ──────────────────────────────────────────────────────────────
@@ -71,9 +74,33 @@ class CollectionRepository(private val dao: FigureInventoryDao) {
         figureId:  String,
         variantId: String = FigureVariant.BASE.id
     ): ObtainResult {
+        val now = System.currentTimeMillis()
+
+        // Duplicado de una figura ya maestra → alimenta su variante Rainbow (1⭐ → 5⭐).
+        if (variantId == FigureVariant.BASE.id &&
+            getProgress(figureId, FigureVariant.BASE.id).isMastered
+        ) {
+            val rainbow = getProgress(figureId, FigureVariant.RAINBOW.id)
+            val updated = rainbow.copy(
+                // coerceAtLeast(1): por si la fila Rainbow aún no existía (ver syncVariantUnlocks)
+                starLevel = (rainbow.starLevel.coerceAtLeast(1) + 1).coerceAtMost(FigureProgress.MAX_STARS),
+                timesObtained = rainbow.timesObtained + 1,
+                firstObtainedAt = rainbow.firstObtainedAt ?: now,
+                lastObtainedAt = now
+            )
+            dao.upsert(updated.toEntity())
+            return ObtainResult(
+                progress = updated,
+                wasNewFigure = false,
+                justMastered = false,
+                feedsVariant = true,
+                variantJustMastered = !rainbow.isMastered && updated.isMastered
+            )
+        }
+
+        // Camino normal (igual que antes)
         val current = getProgress(figureId, variantId)
         val wasNewFigure = !current.isUnlocked
-        val now = System.currentTimeMillis()
 
         val updated = current.copy(
             starLevel = (current.starLevel + 1).coerceAtMost(FigureProgress.MAX_STARS),
@@ -81,13 +108,27 @@ class CollectionRepository(private val dao: FigureInventoryDao) {
             firstObtainedAt = current.firstObtainedAt ?: now,
             lastObtainedAt = now
         )
-
         dao.upsert(updated.toEntity())
+
+        val justMastered = !current.isMastered && updated.isMastered
+
+        // Al alcanzar la maestría de la base se desbloquea Rainbow con 1⭐.
+        var unlockedVariant: FigureVariant? = null
+        if (justMastered && variantId == FigureVariant.BASE.id) {
+            val rainbow = getProgress(figureId, FigureVariant.RAINBOW.id)
+            if (!rainbow.isUnlocked) {
+                dao.upsert(
+                    rainbow.copy(starLevel = 1, firstObtainedAt = now, lastObtainedAt = now).toEntity()
+                )
+                unlockedVariant = FigureVariant.RAINBOW
+            }
+        }
 
         return ObtainResult(
             progress = updated,
             wasNewFigure = wasNewFigure,
-            justMastered = !current.isMastered && updated.isMastered
+            justMastered = justMastered,
+            unlockedVariant = unlockedVariant
         )
     }
 
@@ -98,6 +139,30 @@ class CollectionRepository(private val dao: FigureInventoryDao) {
     ) {
         val current = getProgress(figureId, variantId)
         dao.upsert(current.copy(isFavorite = !current.isFavorite).toEntity())
+    }
+
+    /**
+     * Crea la variante Rainbow (1⭐) de toda figura base que ya esté en maestría y
+     * aún no la tenga — cubre a quienes llegaron a 5⭐ antes de existir las variantes.
+     * Es idempotente: se puede llamar en cada arranque.
+     */
+    suspend fun syncVariantUnlocks() {
+        val all = dao.getAll()
+        val withRainbow = all.filter { it.variantId == FigureVariant.RAINBOW.id }.map { it.figureId }.toSet()
+        val now = System.currentTimeMillis()
+        all.filter {
+            it.variantId == FigureVariant.BASE.id &&
+                    it.starLevel >= FigureProgress.MAX_STARS &&
+                    it.figureId !in withRainbow
+        }.forEach {
+            dao.upsert(
+                FigureInventoryEntity(
+                    figureId = it.figureId, variantId = FigureVariant.RAINBOW.id,
+                    starLevel = 1, timesObtained = 0,
+                    firstObtainedAt = now, lastObtainedAt = now
+                )
+            )
+        }
     }
 
     // ── Mappers privados ─────────────────────────────────────────────────────

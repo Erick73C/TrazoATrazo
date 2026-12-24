@@ -16,4 +16,7 @@ interface FigureInventoryDao {
 
     @Query("SELECT * FROM figure_inventory")
     fun observeAll(): Flow<List<FigureInventoryEntity>>
+
+    @Query("SELECT * FROM figure_inventory")
+    suspend fun getAll(): List<FigureInventoryEntity>
 }

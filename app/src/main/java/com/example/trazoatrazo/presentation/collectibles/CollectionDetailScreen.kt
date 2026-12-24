@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -126,6 +127,38 @@ fun CollectionDetailScreen(
     }
 }
 
+/**
+ * Componente reutilizable para renderizar barra de estrellas nítida y dorada.
+ */
+@Composable
+fun StarRatingBar(
+    starLevel: Int,
+    maxStars: Int = 5,
+    starSize: androidx.compose.ui.unit.TextUnit = 11.sp,
+    isUnlocked: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val starGold = Color(0xFFFFB800)
+        val starEmpty = skinMuted().copy(alpha = 0.35f)
+
+        for (i in 1..maxStars) {
+            val filled = isUnlocked && (i <= starLevel)
+            Text(
+                text = if (filled) "★" else "☆",
+                fontSize = starSize,
+                fontWeight = FontWeight.Bold,
+                color = if (filled) starGold else starEmpty,
+                modifier = Modifier.padding(horizontal = 0.5.dp)
+            )
+        }
+    }
+}
+
 @Composable
 private fun FigureSlot(
     item:    FigureUiItem,
@@ -133,14 +166,16 @@ private fun FigureSlot(
 ) {
     val figure = item.figure
     val isUnlocked = item.isUnlocked
+    val isMastered = isUnlocked && item.progress.isMastered
+    val goldColor = Color(0xFFFFD700)
 
     SkinnedSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.78f),
+            .aspectRatio(0.65f),
         role = SkinRole.CONTAINER,
         cornerRadius = 14.dp,
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
         onClick = if (isUnlocked) onClick else null
     ) {
         Column(
@@ -148,7 +183,7 @@ private fun FigureSlot(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Encabezado del Slot: #Número de colección y estrella de Favorito
+            // Encabezado del Slot: #Número de colección y estrella de Favorito / Corona
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -162,23 +197,33 @@ private fun FigureSlot(
                     fontWeight = FontWeight.Bold,
                     color = skinMuted()
                 )
-                if (isUnlocked && item.progress.isFavorite) {
-                    Text("★", fontSize = 10.sp, color = AppColors.Maldicion)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (isUnlocked && item.progress.isFavorite) {
+                        Text("★", fontSize = 10.sp, color = AppColors.Maldicion)
+                    }
+                    if (isMastered) Text("👑", fontSize = 10.sp)
                 }
             }
 
             // Insignia / Previsualización de Imagen o Emoji en contenedor circular centrado
             Box(
                 modifier = Modifier
-                    .size(54.dp)
+                    .size(56.dp)
                     .clip(CircleShape)
                     .background(
                         if (isUnlocked) figure.rarity.color.copy(alpha = 0.18f)
                         else AppColors.Sombra.copy(alpha = 0.5f)
                     )
                     .border(
-                        width = 1.5.dp,
-                        color = if (isUnlocked) figure.rarity.color.copy(alpha = 0.5f) else AppColors.Sombra,
+                        width = if (isMastered) 3.dp else 1.5.dp,
+                        color = when {
+                            isMastered -> goldColor
+                            isUnlocked -> figure.rarity.color.copy(alpha = 0.6f)
+                            else       -> AppColors.Sombra
+                        },
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -192,13 +237,13 @@ private fun FigureSlot(
                             contentDescription = figure.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(38.dp)
                                 .clip(CircleShape)
                         )
                     } else {
                         Text(
                             text = emoji,
-                            fontSize = 26.sp
+                            fontSize = 28.sp
                         )
                     }
                 } else {
@@ -224,11 +269,11 @@ private fun FigureSlot(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = if (isUnlocked) "⭐".repeat(item.progress.starLevel) else "☆☆☆☆☆",
-                    fontSize = 8.sp,
-                    color = if (isUnlocked) AppColors.Reversa else skinMuted().copy(alpha = 0.4f)
+                Spacer(Modifier.height(4.dp))
+                StarRatingBar(
+                    starLevel = item.progress.starLevel,
+                    starSize = 11.sp,
+                    isUnlocked = isUnlocked
                 )
             }
         }
